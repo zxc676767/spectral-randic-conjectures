@@ -4,7 +4,6 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{enumitem}
-\usepackage{microtype}
 \usepackage{xcolor}
 \usepackage[margin=1in]{geometry}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
@@ -105,7 +104,7 @@ Moreover, equality holds in~\eqref{eq:conj4} if and only if $\rad(G) = 2$ and $\
 
 AutoGraphiX Conjecture~\#643~\cite{AouchicheHansen2010} asserts that $R(G) - \lambda_2(G) \ge 1$ for every connected graph on $n \ge 2$ vertices (actually strict: $R(G) - \lambda_2(G) > 1$). In~\cite[\S4--5]{Cazenave2026}, Cazenave observed that $R(G) - \lambda_2(G) > 1$ follows from $|E(G)| \le \lambda_1(G) R(G)$~\cite{FavaronMaheoSacle1993} together with the auxiliary inequality $2|E(G)| > \lambda_1(G)^2 + (\lambda_2(G) + 1)^2$, and formalized this reduction in \textsc{Lean} \emph{conditionally}, taking the negative square-energy inequality $s^-(G) \ge n - 1$~\cite{Elphick2016,LiuTangZhang2026} as an unproved hypothesis~\cite[\S5]{Cazenave2026}.
 
-Here we eliminate every external hypothesis by proving from scratch---both in self-contained linear-algebraic form (Section~\ref{sec:dnn}) and in machine-checked \textsc{Lean~4}---the doubly nonnegative matrix edge-root inequality of Liu, Tang, and Zhang~\cite{LiuTangZhang2026} and the full square-energy theorem $\min\{s^+(G), s^-(G)\} \ge n - 1$. Furthermore, while the constant gap $R(G) - \lambda_2(G) > 1$ suffices for bounded ratios such as $\rad(G)/\dia(G) \le 1$, it \emph{cannot} control unbounded degree penalties such as $-\log \tau_v = \log((n - d_v)/d_v)$ in Conjecture~\#29 when $\Delta(G) \ll n$, where $\log((n - \Delta)/\Delta)$ grows like $\log(n/\Delta) \to \infty$. By dropping the nodal-domain term entirely when $G \not\cong K_n$ (so $\lambda_2(G) \ge 0$), we obtain a second, order-growing lower bound $(n - 1)/(2\lambda_1(G)) \ge (n - 1)/(2\Delta(G))$ on $R(G) - \lambda_2(G)$ that dominates $\log((n - \Delta)/\Delta)$ throughout the sparse regime.
+Here we eliminate every external hypothesis by proving from scratch---both in self-contained linear-algebraic form (Section~\ref{sec:dnn}) and in machine-checked \textsc{Lean~4}---the doubly nonnegative matrix edge-root inequality of Liu, Tang, and Zhang~\cite{LiuTangZhang2026} and the full square-energy theorem $\min\{s^+(G), s^-(G)\} \ge n - 1$. Furthermore, while the constant gap $R(G) - \lambda_2(G) > 1$ suffices for bounded ratios such as $\rad(G)/\dia(G) \le 1$, it \emph{cannot} control unbounded degree penalties such as $-\log \tau_v = \log((n - d_v)/d_v)$ in Conjecture~\#29 when $\Delta(G) \ll n$, where $\log((n - \Delta)/\Delta)$ grows like $\log(n/\Delta) \to \infty$. By dropping the nodal-domain term entirely when $G \not\cong K_n$ (so $\lambda_2(G) \ge 0$), we obtain a second, order-growing lower bound $(n - 1)/(2\lambda_1(G)) \ge \allowbreak (n - 1)/(2\Delta(G))$ on $R(G) - \lambda_2(G)$ that dominates $\log((n - \Delta)/\Delta)$ throughout the sparse regime.
 
 \begin{theorem}[Theorem~B: Unconditional and Degree-Adaptive Spectral--Randi\'c Gap]\label{thm:B}
 Let $G$ be a connected graph on $n \ge 2$ vertices.
@@ -593,7 +592,7 @@ We verify~\eqref{eq:pow8} by induction on $r \ge 5$. At $r = 5$, $2^{25 - 8} = 2
 Let $r \coloneqq \rad(G) \ge 1$. Since $\rk(A(G)) \ge 2$ by Lemma~\ref{lem:dia-rk}, $\sqrt{\rk(A(G))} \ge \sqrt{2} > 1$, so $(\sqrt{\rk(A(G))})^{\lambda_2(G)} > 0$.
 \begin{itemize}
   \item \emph{Case $r = 1$:} $1 < 1 + (\sqrt{\rk(A(G))})^{\lambda_2(G)}$ holds strictly.
-  \item \emph{Case $r = 2$:} Since $\dia(G) \ge \rad(G) = 2$, $G \not\cong K_n$, so $\lambda_2(G) \ge 0$ by Lemma~\ref{lem:nodal}. Because $\sqrt{\rk(A(G))} > 1$, we have $(\sqrt{\rk(A(G))})^{\lambda_2(G)} \ge 1$, so $2 \le 1 + (\sqrt{\rk(A(G))})^{\lambda_2(G)}$, with equality if and only if $\lambda_2(G) = 0$.
+  \item \emph{Case $r = 2$:} Since $\dia(G) \ge \rad(G) = 2$, $G \not\cong K_n$, so $\lambda_2(G) \ge 0$ by Lemma~\ref{lem:nodal}. Because $\sqrt{\rk(A(G))} > 1$, we have $(\sqrt{\rk(A(G))})^{\lambda_2(G)} \ge 1$, so $2 \le \allowbreak 1 + (\sqrt{\rk(A(G))})^{\lambda_2(G)}$, with equality if and only if $\lambda_2(G) = 0$.
   \item \emph{Case $r = 3$:} By Proposition~\ref{prop:rk5}(ii), $\rk(A(G)) \ge 5$, and by Theorem~\ref{thm:A}, $\lambda_2(G) \ge 2\cos(\pi/3) = 1$. Hence
   \[
     1 + \bigl(\sqrt{\rk(A(G))}\bigr)^{\lambda_2(G)} \ge 1 + (\sqrt{5})^1 = 1 + \sqrt{5} > 3 = \rad(G).
