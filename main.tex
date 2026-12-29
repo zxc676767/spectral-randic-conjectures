@@ -323,11 +323,11 @@ Define Gram matrices $M_1 \in \mathbb{R}^{V_1 \times V_1}$ using $\phi_1|_{U_0} 
   \Sigma(M_1) + \Sigma(M_2) = \Sigma(M').
 \]
 Applying the induction hypothesis to $(G_1, M_1)$ and $(G_2, M_2)$ and two-term Cauchy--Schwarz gives
-\[
-  S(G, M') \le \sqrt{q(G_1)\Sigma(M_1)} + \sqrt{q(G_2)\Sigma(M_2)}
-  \le \sqrt{\bigl(q(G_1) + q(G_2)\bigr)\bigl(\Sigma(M_1) + \Sigma(M_2)\bigr)}
+\begin{align*}
+  S(G, M') &\le \sqrt{q(G_1)\Sigma(M_1)} + \sqrt{q(G_2)\Sigma(M_2)} \\
+  &\le \sqrt{\bigl(q(G_1) + q(G_2)\bigr)\bigl(\Sigma(M_1) + \Sigma(M_2)\bigr)}
   = \sqrt{q(G)\Sigma(M')}.
-\]
+\end{align*}
 
 \medskip
 \noindent\textbf{Step 3 ($2$-connected vertex-deletion averaging).} Suppose finally that $G$ has \emph{no} cut-vertex, so $G_v \coloneqq G - v$ is connected of order $n - 1 < n$ for every $v \in V$. Set $M'_v \coloneqq M'|_{(V \setminus \{v\}) \times (V \setminus \{v\})}$, $d_0 \coloneqq \tr(M') = \sum_{x \in V} M'_{xx} \ge 0$, and $w \coloneqq \sum_{x \sim_G y} M'_{xy} \ge 0$, so that $\Sigma(M') = d_0 + w$ (as $M'$ vanishes on distinct non-adjacent pairs). Each edge $xy \in E$ survives in exactly $n - 2$ subgraphs $G_v$ ($v \notin \{x, y\}$), while each diagonal entry $M'_{xx}$ survives in $n - 1$ submatrices $M'_v$ ($v \ne x$). Summing over $v \in V$ gives
