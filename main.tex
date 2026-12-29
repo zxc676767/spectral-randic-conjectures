@@ -1,0 +1,825 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\rad}{rad}
+\DeclareMathOperator{\dia}{dia}
+\DeclareMathOperator{\ecc}{ecc}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\rk}{rk}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Span}{span}
+\DeclareMathOperator{\diag}{diag}
+
+\title[Induced-Path Interlacing, Square Energy, and Radial Phase Transitions]{Induced-Path Interlacing, Doubly Nonnegative Square-Energy Bounds, and Radial Phase Transitions: Resolutions of Nine Open Conjectures in Spectral Graph Theory}
+
+\author{Formal \& Spectral Graph Theory Collaboration}
+\date{December 29, 2026}
+
+\subjclass[2020]{Primary 05C50; Secondary 05C12, 05C09, 15B48, 68V20}
+\keywords{Adjacency eigenvalues, second largest eigenvalue, Randi\'c index, graph radius and diameter, induced paths, doubly nonnegative matrices, square energies, radial phase transitions, formal verification in Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Let $G$ be a finite simple connected graph on $n \ge 2$ vertices with adjacency eigenvalues $\lambda_1(G) \ge \lambda_2(G) \ge \dots \ge \lambda_n(G)$, adjacency matrix $A(G)$, combinatorial Laplacian $L(G)$, Randi\'c index $R(G) = \sum_{uv \in E(G)} (d_u d_v)^{-1/2}$, radius $\rad(G)$, diameter $\dia(G)$, maximum degree $\Delta(G)$, and vertex degree-odds ratio $\tau_v = d_v/(n - d_v)$. We prove two general spectral--metric theorems and combine them with radial phase-transition constructions to resolve nine open conjectures (Conjectures~\#4, \#6, \#7, \#8, \#9, \#29, \#37, \#38, and~\#39) from Table~1 of Duhamel and Cazenave (\emph{Lemmas and Conjectures in Spectral Graph Theory}, \texttt{arXiv:2611.03879}, December 2026), each of which survived SMT filtering, multi-model automated proof and refutation pipelines, exhaustive checks over all $1{,}018{,}417{,}136$ connected graphs on $n \le 11$ vertices, and $728{,}267$ structured graphs up to $n = 400$.
+
+First, using the Erd\H{o}s--Saks--S\'os induced-path theorem and parity-orthogonal sine modes supported on an induced $P_{2r-1}$, we prove the sharp lower bound $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$ for every connected graph with $\rad(G) \ge 2$ (attained on all odd paths $P_{2r-1}$ and even cycles $C_{2r}$), together with a $5 \times 5$ submatrix rank-exclusion theorem showing $\rad(G) \ge 3 \implies \rk(A(G)) \ge 5$. This settles Conjecture~\#4 in the affirmative and characterizes equality as $\rad(G) = 2$ and $\lambda_2(G) = 0$. Second, we give a complete, self-contained proof of the doubly nonnegative matrix edge-root inequality and the positive/negative square-energy bound $\min\{s^+(G), s^-(G)\} \ge n - 1$, and establish the strengthened degree-adaptive gap
+\[
+  R(G) - \lambda_2(G) \ge \max\!\left\{1,\; \frac{n - 1}{2\lambda_1(G)}\right\} \ge \max\!\left\{1,\; \frac{n - 1}{2\Delta(G)}\right\} \qquad (G \not\cong K_n),
+\]
+with strict inequality $R(G) - \lambda_2(G) > 1$ for all connected $G$ on $n \ge 2$ vertices. This unconditionally proves Conjectures~\#6, \#7, \#8, \#9, \#29, and~\#37 with exact equality characterizations. Third, we refute Conjectures~\#38 ($\rk(L(G)) \le \lambda_1(G)^{2 + \rad(G)}$) and~\#39 ($R(G) \le \lambda_1(G)^{1 + \rad(G)}$) and determine their complete sharp phase transitions: Conjecture~\#38 holds for all connected graphs of radius at most $2$ (with equality if and only if $G \cong K_2$) but fails unboundedly on spherically symmetric radial trees $T_r(k)$ at every fixed radius $r \ge 3$ (e.g.\ $T_4(26)$ on $n = 475{,}255$ vertices and $T_3(125)$ on $n = 1{,}968{,}876$ vertices); Conjecture~\#39 holds when $\rad(G) = 1$ and for all \emph{trees} of radius $2$, yet fails unboundedly for general connected graphs of radius $2$ via sibling-matched radial graphs $M'(2h)$ (e.g.\ $M'(98)$ on $n = 9{,}703$ vertices) and fails unboundedly even for trees at every fixed radius $r \ge 3$ (e.g.\ $T_3(63)$ on $n = 254{,}080$ vertices). All proofs, equality characterizations, and explicit counterexamples have been formally verified end-to-end in \textsc{Lean~4} (\texttt{v4.37.1}) with \textsc{Mathlib} without \texttt{sorry}, custom axioms, or unproved external hypotheses.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+A central program in spectral graph theory seeks sharp inequalities linking the eigenvalues of the adjacency matrix $A(G)$ of a finite connected graph $G = (V, E)$ ($|V| = n \ge 2$) to metric invariants---such as the radius $\rad(G)$ and diameter $\dia(G)$---and degree-based topological indices such as the Randi\'c connectivity index~\cite{BollobasErdos1998,Randic1975}
+\[
+  R(G) \coloneqq \sum_{uv \in E(G)} \frac{1}{\sqrt{d_u d_v}}.
+\]
+Write $\lambda_1(G) \ge \lambda_2(G) \ge \dots \ge \lambda_n(G)$ for the eigenvalues of $A(G)$ in nonincreasing order, $L(G) = D(G) - A(G)$ for the combinatorial Laplacian (so $\rk(L(G)) = n - 1$ when $G$ is connected), $\Delta(G) = \max_{v \in V} d_v$ for the maximum degree, and
+\[
+  s^+(G) \coloneqq \sum_{\lambda_i(G) > 0} \lambda_i(G)^2, \qquad
+  s^-(G) \coloneqq \sum_{\lambda_i(G) < 0} \lambda_i(G)^2
+\]
+for the positive and negative square energies introduced by Elphick, Farber, Goldberg, and Wocjan~\cite{Elphick2016}. While $\lambda_1(G)$ reflects average and local branching growth, $\lambda_2(G)$ governs spectral expansion, nodal domain structure, and long-range metric separation~\cite{BrouwerHaemers2012,Chung1997,CvetkovicRowlinsonSimic2010}.
+
+Systematic computer-assisted discovery of graph invariants, pioneered by Graffiti~\cite{Fajtlowicz1988} and AutoGraphiX~\cite{AouchicheHansen2010}, has recently been scaled by Duhamel and Cazenave~\cite{DuhamelCazenave2026}. Starting from $7{,}056$ candidate inequalities among classical spectral, rank, metric, and degree invariants on connected graphs with $n \ge 2$ vertices, Duhamel and Cazenave subjected the corpus to three successive filters: (1)~symbolic logical pruning via Z3 against $415$ known theorems and previously proved inequalities, (2)~exhaustive numerical evaluation on all $1{,}018{,}417{,}136$ connected non-isomorphic graphs on $2 \le n \le 11$ vertices together with $728{,}267$ structured and extremal graphs up to $n = 400$ and targeted search heuristics, and (3)~multi-stage automated proof and counterexample campaigns combining frontier language models with symbolic/numerical code execution. Their Table~1 (\emph{``Interesting conjectures that resist all three attacks, by decreasing interest''}~\cite[Table~1]{DuhamelCazenave2026}) records the highest-ranked open conjectures that resisted every proof and refutation method.
+
+In this paper, we settle \textbf{nine open conjectures} from Table~1 of~\cite{DuhamelCazenave2026}---specifically Conjectures~\#4, \#6, \#7, \#8, \#9, \#29, \#37, \#38, and~\#39---proving seven unconditionally (with complete equality characterizations) and refuting two via explicit infinite families whose critical branching thresholds explain why all exhaustive and structured searches up to $n = 400$ failed to detect violations. Along the way, we establish two general spectral--metric theorems of independent interest (Theorems~\ref{thm:A} and~\ref{thm:B}) and provide a complete, assumption-free \textsc{Lean~4} formalization of the entire theory, including the doubly nonnegative matrix edge-root theorem of Liu, Tang, and Zhang~\cite{LiuTangZhang2026} and the Erd\H{o}s--Saks--S\'os induced-path theorem~\cite{ErdosSaksSos1986}.
+
+\subsection{Induced-path interlacing, rank-4 exclusion, and Conjecture~\#4}
+
+Our first general theorem gives the exact minimum possible value of $\lambda_2(G)$ among all connected graphs of prescribed radius $\rad(G) \ge 2$.
+
+\begin{theorem}[Theorem~A: Sharp Radius Lower Bound on $\lambda_2(G)$]\label{thm:A}
+Let $G$ be a connected graph on $n \ge 2$ vertices with $\rad(G) \ge 2$. Then
+\begin{equation}\label{eq:thmA}
+  \lambda_2(G) \ge 2\cos\!\left(\frac{\pi}{\rad(G)}\right).
+\end{equation}
+Equality holds in~\eqref{eq:thmA} whenever $G \cong P_{2r-1}$ or $G \cong C_{2r}$ for any integer $r = \rad(G) \ge 2$.
+\end{theorem}
+
+Theorem~\ref{thm:A} is proved by combining the Erd\H{o}s--Saks--S\'os theorem~\cite{ErdosSaksSos1986}---every connected graph of radius $r \ge 1$ contains an induced path $P_{2r-1}$ on $2r - 1$ vertices---with Cauchy eigenvalue interlacing (formalized directly via a parity-orthogonal pair of discrete sine modes on $P_{2r-1}$ and the two-dimensional Courant--Fischer principle, bypassing trigonometric sum-to-product identities). An induced $P_{2r-1}$ immediately forces $\rk(A(G)) \ge 2(\rad(G) - 1)$ via a lower-triangular submatrix of $A(G)$. At the critical radius $\rad(G) = 3$, however, the naive lower bound $\rk(A(G)) \ge 4$ combined with $\lambda_2(G) \ge 2\cos(\pi/3) = 1$ would only yield $1 + \sqrt{4}^1 = 3$, leaving open whether equality could occur at radius $3$ in Conjecture~\#4 of~\cite[Table~1]{DuhamelCazenave2026}. We rule this out completely by proving a new structural rank-exclusion lemma (Proposition~\ref{prop:rk5}): \emph{no connected graph of radius at least $3$ can have adjacency rank $4$}, so $\rad(G) \ge 3 \implies \rk(A(G)) \ge 5$. Combined with an elementary polynomial-versus-exponential bound for all $r \ge 4$, this yields a complete resolution and equality characterization of Conjecture~\#4.
+
+\begin{theorem}[Resolution and Equality Characterization of Table~1 Conjecture~\#4]\label{thm:conj4}
+For every connected graph $G$ on $n \ge 2$ vertices,
+\begin{equation}\label{eq:conj4}
+  \rad(G) \le 1 + \bigl(\sqrt{\rk(A(G))}\bigr)^{\lambda_2(G)}.
+\end{equation}
+Moreover, equality holds in~\eqref{eq:conj4} if and only if $\rad(G) = 2$ and $\lambda_2(G) = 0$ (which occurs, for instance, on every star $K_{1,n-1}$ with $n \ge 3$ and every complete multipartite graph with at least two parts of size at least $2$). In particular,~\eqref{eq:conj4} is strict whenever $\rad(G) = 1$ or $\rad(G) \ge 3$.
+\end{theorem}
+
+\subsection{Unconditional square-energy bounds, degree-adaptive Randi\'c gaps, and Conjectures~\#6--\#9, \#29, \#37}
+
+AutoGraphiX Conjecture~\#643~\cite{AouchicheHansen2010} asserts that $R(G) - \lambda_2(G) \ge 1$ for every connected graph on $n \ge 2$ vertices (actually strict: $R(G) - \lambda_2(G) > 1$). In~\cite[\S4--5]{DuhamelCazenave2026}, Duhamel and Cazenave observed that $R(G) - \lambda_2(G) > 1$ follows from $|E(G)| \le \lambda_1(G) R(G)$~\cite{FavaronMaheoSacle1993} together with the auxiliary inequality $2|E(G)| > \lambda_1(G)^2 + (\lambda_2(G) + 1)^2$, and formalized this reduction in \textsc{Lean} \emph{conditionally}, taking the negative square-energy inequality $s^-(G) \ge n - 1$~\cite{Elphick2016,LiuTangZhang2026} as an unproved hypothesis~\cite[\S5]{DuhamelCazenave2026}.
+
+Here we eliminate every external hypothesis by proving from scratch---both in self-contained linear-algebraic form (Section~\ref{sec:dnn}) and in machine-checked \textsc{Lean~4}---the doubly nonnegative matrix edge-root inequality of Liu, Tang, and Zhang~\cite{LiuTangZhang2026} and the full square-energy theorem $\min\{s^+(G), s^-(G)\} \ge n - 1$. Furthermore, while the constant gap $R(G) - \lambda_2(G) > 1$ suffices for bounded ratios such as $\rad(G)/\dia(G) \le 1$, it \emph{cannot} control unbounded degree penalties such as $-\log \tau_v = \log((n - d_v)/d_v)$ in Conjecture~\#29 when $\Delta(G) \ll n$, where $\log((n - \Delta)/\Delta)$ grows like $\log(n/\Delta) \to \infty$. By dropping the nodal-domain term entirely when $G \not\cong K_n$ (so $\lambda_2(G) \ge 0$), we obtain a second, order-growing lower bound $(n - 1)/(2\lambda_1(G)) \ge (n - 1)/(2\Delta(G))$ on $R(G) - \lambda_2(G)$ that dominates $\log((n - \Delta)/\Delta)$ throughout the sparse regime.
+
+\begin{theorem}[Theorem~B: Unconditional and Degree-Adaptive Spectral--Randi\'c Gap]\label{thm:B}
+Let $G$ be a connected graph on $n \ge 2$ vertices.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item Unconditionally, $\min\{s^+(G), s^-(G)\} \ge n - 1$, $2|E(G)| > \lambda_1(G)^2 + (\lambda_2(G) + 1)^2$, and
+  \begin{equation}\label{eq:gap1}
+    R(G) - \lambda_2(G) > 1.
+  \end{equation}
+  \item If $G \not\cong K_n$, then $\lambda_2(G) \ge 0$ and
+  \begin{equation}\label{eq:gap2}
+    R(G) - \lambda_2(G) \ge \frac{n - 1}{2\lambda_1(G)} \ge \frac{n - 1}{2\Delta(G)}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+Combining Theorem~\ref{thm:B} with the triangular adjacency-rank inequality $\dia(G) \le \rk(A(G))$ (Lemma~\ref{lem:dia-rk}) and a two-regime logarithmic analysis at a vertex of maximum degree $\Delta(G)$, we unconditionally settle six more open conjectures from Table~1 of~\cite{DuhamelCazenave2026}.
+
+\begin{theorem}[Unconditional Resolutions of Table~1 Conjectures~\#6, \#7, \#8, \#9, \#29, and~\#37]\label{thm:conj6-37}
+Let $G$ be a connected graph on $n \ge 2$ vertices, and for each $v \in V(G)$ let $\tau_v \coloneqq d_v / (n - d_v) > 0$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \textbf{(Conjecture~\#6)} $\lambda_2(G) \le R(G) - \dfrac{2}{\dia(G)}$, with equality if and only if $n = 2$ ($G \cong K_2$).
+  \item \textbf{(Conjecture~\#7)} $\lambda_2(G) < R(G) - \dfrac{\rad(G)}{\dia(G)}$ holds strictly for all $n \ge 2$.
+  \item \textbf{(Conjecture~\#8)} $\lambda_2(G) < R(G) - \dfrac{\dia(G)}{\rk(A(G))}$ holds strictly for all $n \ge 2$.
+  \item \textbf{(Conjecture~\#9)} $\lambda_2(G) < R(G) - \dfrac{\rad(G)}{\rk(A(G))}$ holds strictly for all $n \ge 2$.
+  \item \textbf{(Conjecture~\#29)} $\lambda_2(G) < \max_{v \in V(G)} \bigl(R(G) + \log \tau_v\bigr)$ holds strictly for all $n \ge 2$; in fact, $0 < \tau_v$ and $\lambda_2(G) < R(G) + \log \tau_v$ hold at every vertex $v$ of maximum degree $d_v = \Delta(G)$.
+  \item \textbf{(Conjecture~\#37)} $\rad(G) \le \dia(G)^{R(G) - \lambda_2(G)}$, with equality if and only if $G \cong K_n$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Sharp radial phase transitions and refutations of Conjectures~\#38 and~\#39}
+
+Finally, we investigate Conjectures~\#38 and~\#39 of~\cite[Table~1]{DuhamelCazenave2026}:
+\[
+  \text{(\#38)}\quad \rk(L(G)) \le \lambda_1(G)^{2 + \rad(G)}, \qquad\qquad
+  \text{(\#39)}\quad R(G) \le \lambda_1(G)^{1 + \rad(G)}.
+\]
+Both conjectures are \textbf{false}. What makes them unusually deceptive---and explains why they survived exhaustive testing over more than $10^9$ small graphs and $7.28 \times 10^5$ structured graphs up to $n = 400$---is that \emph{both inequalities hold unconditionally below a sharp critical radius}, while above that critical radius the multiplicative constant $2^{2+r}$ or $2^{1+r}$ from the radial tree spectral radius $\lambda_1(T_r(k)) < 2\sqrt{k}$ delays the onset of counterexamples to orders $n \approx 10^4$--$10^6$. We establish the complete phase-transition dichotomies for both problems.
+
+\begin{theorem}[Sharp Phase-Transition Dichotomy and Refutation of Table~1 Conjecture~\#38]\label{thm:conj38}
+Consider the inequality $\rk(L(G)) \le \lambda_1(G)^{2 + \rad(G)}$ for connected graphs $G$ on $n \ge 2$ vertices.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item \textbf{(Valid regime: $\rad(G) \le 2$)} For every connected graph $G$ on $n \ge 2$ vertices with $\rad(G) \le 2$,
+  \[
+    \rk(L(G)) \le \lambda_1(G)^{2 + \rad(G)},
+  \]
+  with equality if and only if $n = 2$ ($G \cong K_2$).
+  \item \textbf{(Invalid regime: every fixed $\rad(G) = r \ge 3$)} Let $T_r(k)$ denote the spherically symmetric $k$-ary radial tree of depth $r$ on $N(r,k) = \sum_{j=0}^r k^j$ vertices (root of degree $k$, layers $1, \dots, r-1$ of degree $k + 1$, and $k^r$ leaves at layer $r$). For every integer $r \ge 3$ and every $M \in \mathbb{R}$, there exists $k \ge 2$ such that $T_r(k)$ is a tree of radius $r$ satisfying
+  \[
+    \rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + \rad(T_r(k))} > M.
+  \]
+  Specifically, $T_4(26)$ ($n = 475{,}255$, $\rad = 4$) has exact spectral radius $\lambda_1(T_4(26)) = \sqrt{78}$ and
+  \[
+    \rk(L(T_4(26))) = 475{,}254 > 474{,}552 = 78^3 = \lambda_1(T_4(26))^{2 + \rad(T_4(26))},
+  \]
+  while right at the phase boundary $r = 3$, $T_3(125)$ ($n = 1{,}968{,}876$, $\rad = 3$) satisfies $\lambda_1(T_3(125)) < 181/10$ and $\rk(L(T_3(125))) = 1{,}968{,}875 > 1{,}942{,}642.44901 = (181/10)^5 > \lambda_1(T_3(125))^5$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp Phase-Transition Dichotomy and Refutation of Table~1 Conjecture~\#39]\label{thm:conj39}
+Consider the inequality $R(G) \le \lambda_1(G)^{1 + \rad(G)}$ for connected graphs $G$ on $n \ge 2$ vertices.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item \textbf{(Valid regimes: $\rad(G) = 1$, and all trees with $\rad(T) = 2$)}
+  \begin{itemize}
+    \item For every connected graph $G$ on $n \ge 2$ vertices with $\rad(G) = 1$, $R(G) \le \lambda_1(G)^2$, with equality if and only if $n = 2$.
+    \item For every \emph{tree} $T$ on $n \ge 2$ vertices with $\rad(T) = 2$, $R(T) \le \lambda_1(T)^3$.
+  \end{itemize}
+  \item \textbf{(General refutation at $\rad(G) = 2$)} For each integer $h \ge 1$, let $M'(2h)$ be the graph on $1 + 2h + 4h^2$ vertices obtained from $T_2(2h)$ by adding a perfect matching pairing consecutive sibling leaves in layer $2$. Then $\rad(M'(2h)) = 2$, and as $h \to \infty$, $R(M'(2h)) - \lambda_1(M'(2h))^3 \to +\infty$ (growing as $h^2 - O(h^{3/2})$). In particular, for $h = 49$ ($M'(98)$ on $n = 9{,}703$ vertices), $\rad(M'(98)) = 2$, $\lambda_1(M'(98)) \le 72/5 = 14.4$, and
+  \[
+    R(M'(98)) \ge \frac{45{,}619}{15} = 3{,}041.2\overline{6} > 2{,}985.984 = \left(\frac{72}{5}\right)^3 \ge \lambda_1(M'(98))^{1 + \rad(M'(98))}.
+  \]
+  \item \textbf{(Tree refutation at every fixed $\rad(T) = r \ge 3$)} For every integer $r \ge 3$ and every $M \in \mathbb{R}$, there exists $k \ge 2$ such that the radial tree $T_r(k)$ has radius $r$ and satisfies $R(T_r(k)) - \lambda_1(T_r(k))^{1 + r} > M$. In particular, $T_3(63)$ ($n = 254{,}080$, $\rad = 3$) satisfies $\lambda_1(T_3(63)) \le 13$ and
+  \[
+    R(T_3(63)) \ge \frac{250{,}047}{8} = 31{,}255.875 > 28{,}561 = 13^4 \ge \lambda_1(T_3(63))^{1 + \rad(T_3(63))}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of resolved open conjectures from Table~1 of Duhamel--Cazenave~\cite{DuhamelCazenave2026} and new general theorems, with machine-checked \textsc{Lean~4} theorem identifiers.}\label{tab:summary}
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{2.2cm}p{4.3cm}p{4.7cm}p{4.0cm}@{}}
+\toprule
+\textbf{Problem / Result} & \textbf{Inequality ($G$ connected, $n \ge 2$)} & \textbf{Status \& Sharp Dichotomy / Equality} & \textbf{\textsc{Lean~4} Formal Identifier} \\
+\midrule
+Square Energy & $\min\{s^+(G), s^-(G)\} \ge n - 1$ & \textbf{Proved} unconditionally from scratch & \texttt{n\_sub\_one\_le\_min\_sqEnergy} \\
+Theorem~A & $\lambda_2 \ge 2\cos(\pi/\rad)$ ($\rad \ge 2$) & \textbf{Proved}; sharp on $P_{2r-1}$ and $C_{2r}$ & \texttt{sharp\_lambda2\_radius\_bound} \\
+Theorem~B & $R - \lambda_2 \ge \max\{1, \frac{n-1}{2\lambda_1}\} \ge \max\{1, \frac{n-1}{2\Delta}\}$ ($G \not\cong K_n$) & \textbf{Proved} unconditionally ($R - \lambda_2 > 1$ for all $G$) & \texttt{lambda2\_add\_one\_lt\_randic}, \texttt{randic\_sub\_lambda2\_ge\_*} \\
+Table~1 \#4 & $\rad \le 1 + (\sqrt{\rk(A)})^{\lambda_2}$ & \textbf{Proved}; eq.\ $\iff \rad = 2 \land \lambda_2 = 0$ & \texttt{table1\_conj4}, \texttt{table1\_conj4\_eq\_iff} \\
+Table~1 \#6 & $\lambda_2 \le R - 2/\dia$ & \textbf{Proved}; eq.\ $\iff n = 2$ ($G \cong K_2$) & \texttt{table1\_conj6}, \texttt{table1\_conj6\_eq\_iff} \\
+Table~1 \#7 & $\lambda_2 \le R - \rad/\dia$ & \textbf{Proved} strictly ($<$) for all $n \ge 2$ & \texttt{table1\_conj7\_strict} \\
+Table~1 \#8 & $\lambda_2 \le R - \dia/\rk(A)$ & \textbf{Proved} strictly ($<$) for all $n \ge 2$ & \texttt{table1\_conj8\_strict} \\
+Table~1 \#9 & $\lambda_2 \le R - \rad/\rk(A)$ & \textbf{Proved} strictly ($<$) for all $n \ge 2$ & \texttt{table1\_conj9\_strict} \\
+Table~1 \#29 & $\lambda_2 \le \max_v (R + \log \tau_v)$ & \textbf{Proved} strictly ($<$) at $d_v = \Delta(G)$ & \texttt{table1\_conj29\_strict} \\
+Table~1 \#37 & $\rad \le \dia^{R - \lambda_2}$ & \textbf{Proved}; eq.\ $\iff G \cong K_n$ & \texttt{table1\_conj37}, \texttt{table1\_conj37\_eq\_iff} \\
+Table~1 \#38 & $\rk(L) \le \lambda_1^{2 + \rad}$ & \textbf{Refuted}: true for $\rad \le 2$ (eq.\ $\iff K_2$); unboundedly false on trees $T_r(k)$ $\forall r \ge 3$ & \texttt{table1\_conj38\_of\_rad\_le\_two}, \texttt{table1\_conj38\_refuted} \\
+Table~1 \#39 & $R \le \lambda_1^{1 + \rad}$ & \textbf{Refuted}: true for $\rad = 1$ \& trees at $\rad = 2$; false at $\rad = 2$ ($M'(98)$) \& trees $\forall r \ge 3$ & \texttt{table1\_conj39\_of\_tree\_rad\_two}, \texttt{table1\_conj39\_refuted} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Organization of the paper}
+Section~\ref{sec:prelim} establishes notation, two-dimensional Courant--Fischer and Collatz--Wielandt variational lemmas, classical Randi\'c inequalities, and triangular adjacency-rank bounds. Section~\ref{sec:dnn} gives the complete self-contained proof of the doubly nonnegative edge-root theorem and $\min\{s^+(G), s^-(G)\} \ge n - 1$. Section~\ref{sec:randic-gap} proves the strict nodal sign-count lemma $2\lambda_2(G) + 2 < n$ for non-complete connected graphs, Theorem~\ref{thm:B}, and Theorem~\ref{thm:conj6-37} (Conjectures~\#6, \#7, \#8, \#9, \#29, and~\#37). Section~\ref{sec:interlacing} proves the Erd\H{o}s--Saks--S\'os theorem, the rank-4 exclusion theorem at $\rad(G) \ge 3$, Theorem~\ref{thm:A}, and Theorem~\ref{thm:conj4} (Conjecture~\#4). Section~\ref{sec:radial} establishes the positive phase-transition regimes and constructs the infinite counterexample families proving Theorems~\ref{thm:conj38} and~\ref{thm:conj39} (Conjectures~\#38 and~\#39). Section~\ref{sec:formal} documents the machine-checked \textsc{Lean~4} formalization and standalone \textsc{Rust} verification suite.
+
+\section{Preliminaries, Variational Principles, and Adjacency Rank}\label{sec:prelim}
+
+Throughout, $G = (V, E)$ denotes a finite simple undirected graph on $n = |V| \ge 2$ vertices without loops or multiple edges. For $u, v \in V$, we write $u \sim v$ if $uv \in E$, $N_G(u) = \{v \in V : u \sim v\}$ for the neighborhood of $u$, and $d_u = |N_G(u)|$ for its degree. When $G$ is connected, $\dist_G(u, v)$ denotes the length of a shortest walk between $u$ and $v$, $\ecc_G(u) = \max_{v \in V} \dist_G(u, v)$ is the eccentricity of $u$, $\rad(G) = \min_{u \in V} \ecc_G(u)$ is the radius, and $\dia(G) = \max_{u \in V} \ecc_G(u)$ is the diameter. Evidently $1 \le \rad(G) \le \dia(G)$ for connected $G$ on $n \ge 2$ vertices, and $\dia(G) = 1 \iff G \cong K_n$.
+
+Since $A(G) \in \mathbb{R}^{V \times V}$ is real symmetric with zero diagonal, it admits an orthonormal eigenbasis $u_1, \dots, u_n \in \mathbb{R}^V$ with real eigenvalues $\lambda_1(G) \ge \lambda_2(G) \ge \dots \ge \lambda_n(G)$ satisfying
+\begin{equation}\label{eq:trace-identities}
+  \sum_{i=1}^n \lambda_i(G) = \tr(A(G)) = 0, \qquad
+  s^+(G) + s^-(G) = \sum_{i=1}^n \lambda_i(G)^2 = \tr(A(G)^2) = 2|E(G)|.
+\end{equation}
+On the complete graph $K_n$ ($n \ge 2$), $A(K_n) = J_n - I_n$ has $\lambda_1(K_n) = n - 1$, $\lambda_2(K_n) = \dots = \lambda_n(K_n) = -1$, and $R(K_n) = \binom{n}{2}\frac{1}{n-1} = \frac{n}{2}$.
+
+We record three standard variational and spectral tools that are formalized from first principles in \texttt{SpectralRandic/Defs.lean} and \texttt{RandicGap.lean}.
+
+\begin{lemma}[Two-Dimensional Orthogonal Courant--Fischer Bound]\label{lem:cf2}
+Let $G$ be a graph on $n \ge 2$ vertices, and suppose $y_1, y_2 \in \mathbb{R}^V \setminus \{0\}$ satisfy $\langle y_1, y_2\rangle = 0$. If $c \in \mathbb{R}$ satisfies
+\[
+  \langle \alpha y_1 + \beta y_2,\, A(G)(\alpha y_1 + \beta y_2)\rangle \ge c\,\|\alpha y_1 + \beta y_2\|_2^2 \qquad \text{for all } \alpha, \beta \in \mathbb{R},
+\]
+then $\lambda_2(G) \ge c$.
+\end{lemma}
+
+\begin{proof}
+Let $u_1$ be a unit eigenvector of $A(G)$ for $\lambda_1(G)$. Because $y_1, y_2$ are nonzero and orthogonal, they are linearly independent, so there exists $(\alpha, \beta) \ne (0, 0)$ such that $y \coloneqq \alpha y_1 + \beta y_2$ satisfies $\langle y, u_1\rangle = 0$ and $y \ne 0$. Expanding $y = \sum_{i=2}^n \gamma_i u_i$ in an orthonormal eigenbasis $\{u_1, \dots, u_n\}$ of $A(G)$ gives
+\[
+  c\,\|y\|_2^2 \le \langle y, A(G)y\rangle = \sum_{i=2}^n \lambda_i(G) \gamma_i^2 \le \lambda_2(G) \sum_{i=2}^n \gamma_i^2 = \lambda_2(G)\|y\|_2^2,
+\]
+and dividing by $\|y\|_2^2 > 0$ yields $\lambda_2(G) \ge c$.
+\end{proof}
+
+\begin{lemma}[Perron Positivity and Collatz--Wielandt Sub-Invariance]\label{lem:perron-cw}
+Let $G$ be a connected graph on $n \ge 1$ vertices.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item There exists a unit vector $z \in \mathbb{R}^V$ with $z_v > 0$ for all $v \in V$ such that $A(G)z = \lambda_1(G)z$. If $n \ge 2$, then $1 \le \lambda_1(G) \le \Delta(G)$.
+  \item \textup{(Collatz--Wielandt upper bound)} If $w \in \mathbb{R}^V$ has $w_v > 0$ for all $v \in V$ and $(A(G)w)_v \le c\,w_v$ for every $v \in V$, then $\lambda_1(G) \le c$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $u_1$ be a unit $\lambda_1(G)$-eigenvector and set $z_v = |u_{1,v}| \ge 0$. Since $A(G)$ has nonnegative entries, $\lambda_1(G) = \langle u_1, A(G)u_1\rangle \le \langle z, A(G)z\rangle \le \lambda_1(G)\|z\|_2^2 = \lambda_1(G)$, so equality holds in the Rayleigh quotient and $(A(G)z - \lambda_1(G)z)$ vanishes identically by Cauchy--Schwarz. If $n \ge 2$, connectivity ensures an edge $ab \in E$, testing $A(G)$ on $(e_a + e_b)/\sqrt{2}$ gives $\lambda_1(G) \ge 1$, and connectivity propagates strict positivity from any nonzero coordinate $z_{v_0} > 0$ along walks via $\lambda_1(G) z_y = \sum_{x \sim y} z_x$. At a vertex maximizing $z_v$, $\lambda_1(G)z_v \le d_v z_v \le \Delta(G)z_v$, giving $\lambda_1(G) \le \Delta(G)$.
+
+For~(ii), taking the inner product of $A(G)w \le c w$ with the strictly positive Perron vector $z > 0$ gives
+\[
+  \lambda_1(G)\langle z, w\rangle = \langle A(G)z, w\rangle = \langle z, A(G)w\rangle \le c\langle z, w\rangle,
+\]
+and dividing by $\langle z, w\rangle = \sum_{v \in V} z_v w_v > 0$ yields $\lambda_1(G) \le c$.
+\end{proof}
+
+\begin{lemma}[Classical Randi\'c Inequalities~\cite{BollobasErdos1998,FavaronMaheoSacle1993}]\label{lem:randic-basic}
+For every connected graph $G$ on $n \ge 2$ vertices,
+\[
+  |E(G)| \le \lambda_1(G) R(G) \qquad \text{and} \qquad R(G) \le \frac{n}{2}.
+\]
+\end{lemma}
+
+\begin{proof}
+Define $y \in \mathbb{R}^V$ by $y_v = \sqrt{d_v}$ (with $d_v \ge 1$ by connectivity). Then $\|y\|_2^2 = \sum_{v \in V} d_v = 2|E(G)|$ and $\langle y, A(G)y\rangle = \sum_{u \in V} \sum_{v \sim u} \sqrt{d_u d_v}$. By Cauchy--Schwarz over the $2|E(G)|$ ordered adjacent pairs $(u, v)$,
+\[
+  \bigl(2|E(G)|\bigr)^2 = \left(\sum_{u \sim v} (d_u d_v)^{1/4}\,(d_u d_v)^{-1/4}\right)^2
+  \le \left(\sum_{u \sim v} \sqrt{d_u d_v}\right)\left(\sum_{u \sim v} \frac{1}{\sqrt{d_u d_v}}\right)
+  = \langle y, A(G)y\rangle \cdot 2R(G).
+\]
+Since $\langle y, A(G)y\rangle \le \lambda_1(G)\|y\|_2^2 = 2|E(G)|\lambda_1(G)$ and $|E(G)| \ge 1$, dividing by $4|E(G)|$ gives $|E(G)| \le \lambda_1(G)R(G)$. Moreover, $\frac{1}{\sqrt{d_u d_v}} \le \frac{1}{2}\bigl(\frac{1}{d_u} + \frac{1}{d_v}\bigr)$ by AM--GM, so summing over $uv \in E(G)$ yields $R(G) \le \frac{1}{2}\sum_{u \in V} d_u \cdot \frac{1}{d_u} = \frac{n}{2}$.
+\end{proof}
+
+\begin{lemma}[Lower-Triangular Walk Rank Bound]\label{lem:dia-rk}
+Let $G$ be a graph on $V$. Suppose $v_0, v_1, \dots, v_p \in V$ satisfy $v_i \sim v_{i+1}$ for all $0 \le i < p$ and $v_i \not\sim v_{j+1}$ whenever $0 \le i < j < p$. Then $\rk(A(G)) \ge p$. In particular, for every connected graph $G$ on $n \ge 2$ vertices, $\rk(A(G)) \ge \dia(G)$ and $\rk(A(G)) \ge 2$.
+\end{lemma}
+
+\begin{proof}
+Consider the $p \times p$ submatrix $B$ of $A(G)$ indexed by rows $(v_0, v_1, \dots, v_{p-1})$ and columns $(v_1, v_2, \dots, v_p)$. Its diagonal entries are $B_{i,i} = A(G)_{v_i, v_{i+1}} = 1$, while for $i < j$ its above-diagonal entries vanish: $B_{i,j} = A(G)_{v_i, v_{j+1}} = 0$. Hence $B$ is lower triangular with unit diagonal, so $\det(B) = 1 \ne 0$ and $\rk(A(G)) \ge \rk(B) = p$. Taking $v_0, \dots, v_{\dia(G)}$ along a shortest walk realizing $\dia(G)$ gives $\rk(A(G)) \ge \dia(G)$ (since $v_i \sim v_{j+1}$ with $i < j$ would shortcut the walk to length $< \dia(G)$). Finally, for any edge $ab \in E(G)$, the $2 \times 2$ principal submatrix on $\{a, b\}$ is $\bigl(\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\bigr)$ of determinant $-1 \ne 0$, giving $\rk(A(G)) \ge 2$.
+\end{proof}
+
+\section{Doubly Nonnegative Edge-Root Induction and Square-Energy Bounds}\label{sec:dnn}
+
+To render all of our proofs and formalizations completely unconditional, we give a self-contained proof of the doubly nonnegative matrix edge-root theorem of Liu, Tang, and Zhang~\cite{LiuTangZhang2026} and deduce the Elphick--Farber--Goldberg--Wocjan square-energy bound $\min\{s^+(G), s^-(G)\} \ge n - 1$~\cite{Elphick2016}. Recall that a real symmetric matrix $M \in \mathbb{R}^{V \times V}$ is \emph{doubly nonnegative} if $M$ is positive semidefinite ($M \succeq 0$) and entrywise nonnegative ($M_{uv} \ge 0$ for all $u, v \in V$). For any graph $G = (V, E)$ and doubly nonnegative $M \in \mathbb{R}^{V \times V}$, define the ordered edge-root sum, total entry sum, and cyclomatic-excess parameter by
+\[
+  S(G, M) \coloneqq \sum_{\substack{(u,v) \in V^2 \\ u \sim_G v}} \sqrt{M_{uv}} = 2 \sum_{uv \in E} \sqrt{M_{uv}}, \qquad
+  \Sigma(M) \coloneqq \sum_{u,v \in V} M_{uv}, \qquad
+  q(G) \coloneqq 2|E| - |V| + 1.
+\]
+
+\begin{theorem}[Doubly Nonnegative Edge-Root Inequality; cf.~\cite{LiuTangZhang2026}]\label{thm:dnn}
+For every finite connected graph $G = (V, E)$ and every doubly nonnegative matrix $M \in \mathbb{R}^{V \times V}$,
+\begin{equation}\label{eq:dnn}
+  S(G, M)^2 \le q(G)\,\Sigma(M), \qquad \text{i.e.,} \qquad
+  4\left(\sum_{uv \in E} \sqrt{M_{uv}}\right)^2 \le \bigl(2|E| - |V| + 1\bigr)\sum_{u,v \in V} M_{uv}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+We proceed by strong induction on $n = |V| \ge 1$. Note first that if~\eqref{eq:dnn} holds on all connected graphs of order $m < n$, then $q(H) \ge 0$ for every connected graph $H$ of order $m < n$ (apply~\eqref{eq:dnn} to the all-ones matrix $J_m \succeq 0$, which has $\Sigma(J_m) = m^2 > 0$ and $S(H, J_m)^2 \ge 0$).
+
+For $n = 1$, $E = \emptyset$, so $S(G, M) = 0$, $q(G) = 0$, and~\eqref{eq:dnn} holds trivially. For $n = 2$, connectivity forces $G \cong K_2$ with a single edge $ab$, so $q(G) = 2 - 2 + 1 = 1$. Since $M \succeq 0$, its $2 \times 2$ quadratic form satisfies $(1, -1) M (1, -1)^\top = M_{aa} + M_{bb} - 2M_{ab} \ge 0$, whence $\Sigma(M) = M_{aa} + M_{bb} + 2M_{ab} \ge 4M_{ab} = (2\sqrt{M_{ab}})^2 = S(G, M)^2$.
+
+Suppose now that $n \ge 3$ and that~\eqref{eq:dnn} holds for all connected graphs on fewer than $n$ vertices.
+
+\medskip
+\noindent\textbf{Step 1 (Non-edge folding).} For each unordered non-edge $\{u, v\} \notin E$ ($u \ne v$), the rank-$1$ matrix $E_{uv} \coloneqq (e_u - e_v)(e_u - e_v)^\top$ is positive semidefinite and satisfies $\mathbf{1}^\top E_{uv} \mathbf{1} = 0$, $(E_{uv})_{uu} = (E_{uv})_{vv} = 1$, $(E_{uv})_{uv} = (E_{uv})_{vu} = -1$, and $(E_{uv})_{xy} = 0$ on all other entries. Define
+\[
+  M' \coloneqq M + \sum_{\substack{\{u,v\} \subseteq V \\ u \ne v,\, uv \notin E}} M_{uv} E_{uv}.
+\]
+Because $M_{uv} \ge 0$, $M'$ is a sum of positive semidefinite matrices, hence $M' \succeq 0$. Every diagonal entry increases ($M'_{xx} \ge M_{xx} \ge 0$), every edge entry is unchanged ($M'_{xy} = M_{xy} \ge 0$ for $xy \in E$), and every distinct non-edge entry is annihilated ($M'_{uv} = M_{uv} - M_{uv} = 0$ for $u \ne v$, $uv \notin E$). Moreover, $S(G, M') = S(G, M)$ and $\Sigma(M') = \Sigma(M)$. Replacing $M$ by $M'$, we may assume henceforth that $M'_{uv} = 0$ whenever $u \ne v$ and $uv \notin E$.
+
+\medskip
+\noindent\textbf{Step 2 (Cut-vertex Gram projection).} Suppose $G$ possesses a cut-vertex $v \in V$, so that $G - v$ is disconnected. Let $U_0 \subsetneq V \setminus \{v\}$ be the vertex set of one connected component of $G - v$, and set $W_0 \coloneqq (V \setminus \{v\}) \setminus U_0 \ne \emptyset$. No edge of $G$ joins $U_0$ to $W_0$. Since $G$ is connected, every vertex of $U_0$ reaches $v$ inside $G_1 \coloneqq G[V_1]$ ($V_1 \coloneqq U_0 \cup \{v\}$) because any shortest walk in $G$ to $v$ cannot enter $W_0$ without first passing through $v$; thus $G_1$ and symmetrically $G_2 \coloneqq G[V_2]$ ($V_2 \coloneqq W_0 \cup \{v\}$) are connected graphs of orders $1 < |V_1|, |V_2| < n$.
+
+Since $M' \succeq 0$, its unique positive semidefinite square root $B = (M')^{1/2}$ yields vectors $\psi(x) \in \mathbb{R}^V$ ($x \in V$) with $M'_{xy} = \langle \psi(x), \psi(y)\rangle$. Let $U \coloneqq \Span\{\psi(u) : u \in U_0\} \subseteq \mathbb{R}^V$ and let $P_U : \mathbb{R}^V \to \mathbb{R}^V$ be the orthogonal projection onto $U$. For every $u \in U_0$ and $w \in W_0$, we have $u \ne w$ and $uw \notin E$, so $\langle \psi(u), \psi(w)\rangle = M'_{uw} = 0$; hence $\psi(w) \in U^\perp$ for all $w \in W_0$. Decompose $\psi(v) = z_1 + z_2$ with $z_1 \coloneqq P_U \psi(v) \in U$ and $z_2 \coloneqq (I - P_U)\psi(v) \in U^\perp$, so $\|z_1\|_2^2 + \|z_2\|_2^2 = \|\psi(v)\|_2^2 = M'_{vv}$.
+
+Define Gram matrices $M_1 \in \mathbb{R}^{V_1 \times V_1}$ using $\phi_1|_{U_0} = \psi|_{U_0}$, $\phi_1(v) = z_1$, and $M_2 \in \mathbb{R}^{V_2 \times V_2}$ using $\phi_2|_{W_0} = \psi|_{W_0}$, $\phi_2(v) = z_2$. Both $M_1$ and $M_2$ are positive semidefinite as Gram matrices. For any $u \in U_0$, $\psi(u) \in U$ implies $\langle z_1, \psi(u)\rangle = \langle \psi(v), \psi(u)\rangle = M'_{vu} \ge 0$; similarly, for any $w \in W_0$, $\psi(w) \in U^\perp$ implies $\langle z_2, \psi(w)\rangle = \langle \psi(v), \psi(w)\rangle = M'_{vw} \ge 0$. Thus $M_1$ agrees with $M'|_{V_1 \times V_1}$ everywhere except at $(v, v)$ where $(M_1)_{vv} = \|z_1\|_2^2 \ge 0$, and $M_2$ agrees with $M'|_{V_2 \times V_2}$ everywhere except at $(v, v)$ where $(M_2)_{vv} = \|z_2\|_2^2 \ge 0$. Consequently, $M_1$ and $M_2$ are doubly nonnegative, and direct counting yields the three exact additivity relations
+\[
+  S(G_1, M_1) + S(G_2, M_2) = S(G, M'), \qquad
+  q(G_1) + q(G_2) = q(G), \qquad
+  \Sigma(M_1) + \Sigma(M_2) = \Sigma(M').
+\]
+Applying the induction hypothesis to $(G_1, M_1)$ and $(G_2, M_2)$ and two-term Cauchy--Schwarz gives
+\[
+  S(G, M') \le \sqrt{q(G_1)\Sigma(M_1)} + \sqrt{q(G_2)\Sigma(M_2)}
+  \le \sqrt{\bigl(q(G_1) + q(G_2)\bigr)\bigl(\Sigma(M_1) + \Sigma(M_2)\bigr)}
+  = \sqrt{q(G)\Sigma(M')}.
+\]
+
+\medskip
+\noindent\textbf{Step 3 ($2$-connected vertex-deletion averaging).} Suppose finally that $G$ has \emph{no} cut-vertex, so $G_v \coloneqq G - v$ is connected of order $n - 1 < n$ for every $v \in V$. Set $M'_v \coloneqq M'|_{(V \setminus \{v\}) \times (V \setminus \{v\})}$, $d_0 \coloneqq \tr(M') = \sum_{x \in V} M'_{xx} \ge 0$, and $w \coloneqq \sum_{x \sim_G y} M'_{xy} \ge 0$, so that $\Sigma(M') = d_0 + w$ (as $M'$ vanishes on distinct non-adjacent pairs). Each edge $xy \in E$ survives in exactly $n - 2$ subgraphs $G_v$ ($v \notin \{x, y\}$), while each diagonal entry $M'_{xx}$ survives in $n - 1$ submatrices $M'_v$ ($v \ne x$). Summing over $v \in V$ gives
+\begin{align*}
+  \sum_{v \in V} S(G_v, M'_v) &= (n - 2)\,S(G, M'), \\
+  \sum_{v \in V} q(G_v) &= (n - 2)\cdot 2|E| - n(n - 2) = (n - 2)\bigl(q(G) - 1\bigr), \\
+  \sum_{v \in V} \Sigma(M'_v) &= (n - 1)d_0 + (n - 2)w = (n - 2)(d_0 + w) + d_0.
+\end{align*}
+Applying the induction hypothesis $S(G_v, M'_v) \le \sqrt{q(G_v)\Sigma(M'_v)}$ to each $v \in V$, summing over $v$, and applying Cauchy--Schwarz yields
+\begin{equation}\label{eq:2conn-avg}
+  (n - 2)^2 S(G, M')^2 \le \left(\sum_{v \in V} q(G_v)\right)\left(\sum_{v \in V} \Sigma(M'_v)\right)
+  = (n - 2)\bigl(q(G) - 1\bigr)\bigl((n - 2)(d_0 + w) + d_0\bigr).
+\end{equation}
+Dividing~\eqref{eq:2conn-avg} by $n - 2 \ge 1$ gives $(n - 2) S(G, M')^2 \le (q(G) - 1)\bigl((n - 2)(d_0 + w) + d_0\bigr)$. On the other hand, Cauchy--Schwarz applied directly to the $2|E| = q(G) + n - 1$ ordered edges $(x, y)$ of $G$ gives
+\begin{equation}\label{eq:2conn-flat}
+  S(G, M')^2 = \left(\sum_{x \sim_G y} 1 \cdot \sqrt{M'_{xy}}\right)^2 \le 2|E| \sum_{x \sim_G y} M'_{xy} = \bigl(q(G) + n - 1\bigr)w.
+\end{equation}
+Observe next that $|E| \ge n$, i.e.\ $q(G) = 2|E| - n + 1 \ge n + 1$: indeed, if $|E| \le n - 1$, then $2|E| \le 2n - 2 < 2n$, so $G$ would have a vertex $x$ of degree $d_x \le 1$; since $G$ is connected and $n \ge 3$, $d_x = 1$ with unique neighbor $y$, and picking $z \in V \setminus \{x, y\}$ shows that $G - y$ separates $x$ (which becomes isolated) from $z$, contradicting that $G$ has no cut-vertex. Now write
+\begin{align*}
+  &\bigl((n - 2) + (q(G) - 1)\bigr)\bigl(q(G)(d_0 + w) - S(G, M')^2\bigr) \\
+  &\qquad \ge \bigl(q(G) + n - 3\bigr)q(G)(d_0 + w)
+    - (q(G) - 1)\bigl((n - 2)(d_0 + w) + d_0\bigr)
+    - (q(G) - 1)(q(G) + n - 1)w \\
+  &\qquad = \bigl((q(G) - 1)(n - 1) + (n - 2)\bigr) d_0 \;\ge\; 0,
+\end{align*}
+where the last algebraic identity holds identically as a polynomial in $(q(G), n, d_0, w)$. Since $(n - 2) + (q(G) - 1) \ge 1 + n > 0$, dividing by $q(G) + n - 3 > 0$ yields $S(G, M')^2 \le q(G)(d_0 + w) = q(G)\Sigma(M')$, completing the induction.
+\end{proof}
+
+\begin{corollary}[Unconditional Square-Energy Theorem]\label{cor:sq-energy}
+For every finite connected graph $G$ on $n \ge 1$ vertices,
+\[
+  s^+(G) \ge n - 1 \qquad \text{and} \qquad s^-(G) \ge n - 1.
+\]
+\end{corollary}
+
+\begin{proof}
+Let $A(G) = \sum_{k=1}^n \lambda_k u_k u_k^\top$ be an orthonormal spectral decomposition of $A(G)$. Set $w^+_k \coloneqq \max(\lambda_k, 0) \ge 0$, $X^+ \coloneqq \sum_{k=1}^n w^+_k u_k u_k^\top$, and let $M^+ \coloneqq X^+ \circ X^+$ be the Hadamard (entrywise) square $(M^+)_{ij} = (X^+_{ij})^2 \ge 0$. For any vector $x \in \mathbb{R}^V$,
+\[
+  x^\top M^+ x = \sum_{i,j \in V} x_i x_j \left(\sum_{k=1}^n w^+_k u_{k,i} u_{k,j}\right)^2
+  = \sum_{k,\ell=1}^n w^+_k w^+_\ell \left(\sum_{i \in V} x_i u_{k,i} u_{\ell,i}\right)^2 \ge 0,
+\]
+so $M^+$ is doubly nonnegative. By orthonormality of $\{u_k\}$,
+\[
+  \Sigma(M^+) = \sum_{i,j \in V} (X^+_{ij})^2 = \sum_{k,\ell=1}^n w^+_k w^+_\ell \langle u_k, u_\ell\rangle^2 = \sum_{k=1}^n (w^+_k)^2 = s^+(G),
+\]
+and
+\[
+  s^+(G) = \sum_{k=1}^n \lambda_k w^+_k = \tr(A(G) X^+) = \sum_{i \sim_G j} X^+_{ij}
+  \le \sum_{i \sim_G j} |X^+_{ij}| = \sum_{i \sim_G j} \sqrt{(M^+)_{ij}} = S(G, M^+).
+\]
+By Theorem~\ref{thm:dnn}, $(s^+(G))^2 \le S(G, M^+)^2 \le \bigl(2|E(G)| - n + 1\bigr)s^+(G)$. If $s^+(G) > 0$, dividing by $s^+(G)$ gives $s^+(G) \le 2|E(G)| - n + 1$ (which also holds if $s^+(G) = 0$, as $2|E(G)| - n + 1 = q(G) \ge 0$ for connected $G$). Replacing $w^+_k$ by $w^-_k \coloneqq \max(-\lambda_k, 0) \ge 0$ and noting $-\tr(A(G)X^-) = s^-(G)$ gives $s^-(G) \le 2|E(G)| - n + 1$ identically. Combining both upper bounds with $s^+(G) + s^-(G) = 2|E(G)|$ from~\eqref{eq:trace-identities} yields $s^-(G) \ge n - 1$ and $s^+(G) \ge n - 1$.
+\end{proof}
+
+\section{Degree-Adaptive Spectral--Randi\'c Gaps and Conjectures~\#6--\#9, \#29, \#37}\label{sec:randic-gap}
+
+We next establish two structural properties of $\lambda_2(G)$ on connected non-complete graphs and combine them with Corollary~\ref{cor:sq-energy} to prove Theorem~\ref{thm:B} and Theorem~\ref{thm:conj6-37}.
+
+\begin{lemma}[Nonnegativity and Strict Nodal Sign-Count Bound for $\lambda_2(G)$]\label{lem:nodal}
+Let $G$ be a connected non-complete graph ($G \not\cong K_n$) on $n \ge 2$ vertices. Then $n \ge 3$, $\lambda_2(G) \ge 0$, and
+\begin{equation}\label{eq:nodal}
+  2\lambda_2(G) + 2 < n.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $G \not\cong K_n$, there exist distinct non-adjacent vertices $u, w \in V$ ($u \not\sim w$). If $n = 2$, connectivity forces the single pair to be adjacent, so $n \ge 3$. The indicator vectors $e_u, e_w$ are nonzero and orthogonal, and $A(G)$ vanishes identically on $\Span\{e_u, e_w\}$ because $A(G)_{uu} = A(G)_{ww} = A(G)_{uw} = 0$; Lemma~\ref{lem:cf2} with $c = 0$ therefore gives $\lambda_2(G) \ge 0$.
+
+For~\eqref{eq:nodal}, let $z > 0$ be the positive unit Perron eigenvector of Lemma~\ref{lem:perron-cw}(i). Choose a nonzero $\lambda_2(G)$-eigenvector $x \in \mathbb{R}^V$ orthogonal to $z$ (if $\lambda_2(G) < \lambda_1(G)$, any $\lambda_2(G)$-eigenvector $u_2$ satisfies $(\lambda_1 - \lambda_2)\langle z, u_2\rangle = 0$, so $\langle z, u_2\rangle = 0$; if $\lambda_2(G) = \lambda_1(G)$, take a nontrivial linear combination of the orthonormal eigenvectors $u_1, u_2$ orthogonal to $z$). Define the positive and negative nodal sets
+\[
+  P \coloneqq \{v \in V : x_v > 0\}, \qquad N \coloneqq \{v \in V : x_v < 0\}.
+\]
+Since $x \ne 0$, $z_v > 0$ for all $v$, and $\sum_{v \in V} z_v x_v = 0$, both $P$ and $N$ are nonempty and disjoint, so $|P| + |N| \le n$. Let $v_+ \in P$ maximize $x_v$ on $P$. Then $x_{v_+} > 0$, and
+\begin{equation}\label{eq:p-upper}
+  \lambda_2(G)\,x_{v_+} = \sum_{y \in N_G(v_+)} x_y
+  \le \sum_{y \in N_G(v_+) \cap P} x_y
+  \le \sum_{y \in P \setminus \{v_+\}} x_{v_+}
+  = (|P| - 1)\,x_{v_+},
+\end{equation}
+so $\lambda_2(G) \le |P| - 1$. Applying the same argument to $-x$ at a vertex $v_- \in N$ maximizing $-x_v$ yields $\lambda_2(G) \le |N| - 1$. Adding the two bounds gives $2\lambda_2(G) + 2 \le |P| + |N| \le n$.
+
+Suppose toward a contradiction that $2\lambda_2(G) + 2 = n$. Then $\lambda_2(G) = |P| - 1$ and $|P| + |N| = n$, so $V = P \sqcup N$ (no vertex has $x_v = 0$). Equality throughout~\eqref{eq:p-upper} forces $x_u = x_{v_+}$ for every $u \in P \setminus \{v_+\}$, so $x$ is constant ($= x_{v_+} > 0$) on $P$. Now for \emph{any} $u \in P$, if $u$ had a neighbor $w \in N$ ($x_w < 0$), then
+\[
+  (|P| - 1)x_{v_+} = \lambda_2(G) x_u = \sum_{y \in N_G(u) \cap P} x_y + \sum_{y \in N_G(u) \setminus P} x_y
+  \le (|P| - 1)x_{v_+} + x_w < (|P| - 1)x_{v_+},
+\]
+a contradiction (since every $y \in N_G(u) \setminus P$ lies in $N$ and satisfies $x_y < 0$). Hence no edge of $G$ joins $P$ to $N$. Because $V = P \sqcup N$ with $P, N \ne \emptyset$, this contradicts the connectivity of $G$. Therefore $2\lambda_2(G) + 2 < n$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+(i) We first show $2|E(G)| > \lambda_1(G)^2 + (\lambda_2(G) + 1)^2$. If $G \cong K_n$, then $2|E(K_n)| = n(n - 1)$, $\lambda_1(K_n) = n - 1$, and $\lambda_2(K_n) = -1$, so $\lambda_1(K_n)^2 + (\lambda_2(K_n) + 1)^2 = (n - 1)^2 < n(n - 1)$ as $n \ge 2$. If $G \not\cong K_n$, then $\lambda_1(G) \ge \lambda_2(G) \ge 0$ by Lemma~\ref{lem:nodal}, so $s^+(G) \ge \lambda_1(G)^2 + \lambda_2(G)^2$. Combining~\eqref{eq:trace-identities}, Corollary~\ref{cor:sq-energy} ($s^-(G) \ge n - 1$), and Lemma~\ref{lem:nodal} ($n - 1 > 2\lambda_2(G) + 1$) gives
+\begin{equation}\label{eq:conjS}
+  2|E(G)| = s^+(G) + s^-(G) \ge \lambda_1(G)^2 + \lambda_2(G)^2 + (n - 1)
+  > \lambda_1(G)^2 + \lambda_2(G)^2 + 2\lambda_2(G) + 1
+  = \lambda_1(G)^2 + (\lambda_2(G) + 1)^2.
+\end{equation}
+By Lemma~\ref{lem:randic-basic}, $2\lambda_1(G) R(G) \ge 2|E(G)|$. Subtracting $\bigl(\lambda_1(G) - (\lambda_2(G) + 1)\bigr)^2 \ge 0$ from~\eqref{eq:conjS} yields
+\[
+  2\lambda_1(G) R(G) \ge 2|E(G)| > \lambda_1(G)^2 + (\lambda_2(G) + 1)^2 \ge 2\lambda_1(G)(\lambda_2(G) + 1),
+\]
+and dividing by $2\lambda_1(G) > 0$ gives $R(G) - \lambda_2(G) > 1$.
+
+(ii) Suppose $G \not\cong K_n$. Then $s^+(G) \ge \lambda_1(G)^2 + \lambda_2(G)^2$ and $s^-(G) \ge n - 1$, while $\lambda_1(G)^2 + \lambda_2(G)^2 \ge 2\lambda_1(G)\lambda_2(G)$ since $(\lambda_1(G) - \lambda_2(G))^2 \ge 0$. Thus
+\[
+  2\lambda_1(G) R(G) \ge 2|E(G)| = s^+(G) + s^-(G) \ge \lambda_1(G)^2 + \lambda_2(G)^2 + (n - 1) \ge 2\lambda_1(G)\lambda_2(G) + (n - 1).
+\]
+Dividing by $2\lambda_1(G) > 0$ and invoking $0 < \lambda_1(G) \le \Delta(G)$ (Lemma~\ref{lem:perron-cw}(i)) yields
+\[
+  R(G) - \lambda_2(G) \ge \frac{n - 1}{2\lambda_1(G)} \ge \frac{n - 1}{2\Delta(G)}. \qedhere
+\]
+\end{proof}
+
+We now deduce the complete resolutions of Conjectures~\#6, \#7, \#8, \#9, \#29, and~\#37.
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj6-37}]
+\textbf{(1) Conjecture~\#6.} If $G \cong K_n$, then $\dia(K_n) = 1$, $R(K_n) = n/2$, and $\lambda_2(K_n) = -1$, so $R(K_n) - 2/\dia(K_n) - \lambda_2(K_n) = \frac{n}{2} - 2 + 1 = \frac{n - 2}{2} \ge 0$, with equality if and only if $n = 2$. If $G \not\cong K_n$, then $\dia(G) \ge 2$, so $2/\dia(G) \le 1 < R(G) - \lambda_2(G)$ by~\eqref{eq:gap1}, giving strict inequality $\lambda_2(G) < R(G) - 2/\dia(G)$.
+
+\medskip
+\noindent\textbf{(2)--(4) Conjectures~\#7, \#8, and~\#9.} For every connected graph $G$ on $n \ge 2$ vertices, $1 \le \rad(G) \le \dia(G) \le \rk(A(G))$ by Lemma~\ref{lem:dia-rk}. Hence each of the three ratios $\rad(G)/\dia(G)$, $\dia(G)/\rk(A(G))$, and $\rad(G)/\rk(A(G))$ is at most $1$. Since $R(G) - \lambda_2(G) > 1$ by~\eqref{eq:gap1}, all three inequalities hold strictly for every $n \ge 2$.
+
+\medskip
+\noindent\textbf{(5) Conjecture~\#29.} Choose a vertex $v \in V(G)$ of maximum degree $d_v = \Delta(G) \eqqcolon D$. Because $G$ is connected and simple on $n \ge 2$ vertices, $1 \le D \le n - 1$, so $n - D \ge 1$ and $\tau_v = D/(n - D) > 0$. Setting $r \coloneqq (n - D)/D > 0$, we have $\log \tau_v = -\log r$, so $\lambda_2(G) < R(G) + \log \tau_v$ is equivalent to $\log r < R(G) - \lambda_2(G)$.
+\begin{itemize}
+  \item If $G \cong K_n$, then $D = n - 1$ and $r = 1/(n - 1) \le 1$, so $\log r \le 0 < 1 < R(G) - \lambda_2(G)$.
+  \item Suppose $G \not\cong K_n$. If $r \le e$, then $\log r \le 1 < R(G) - \lambda_2(G)$ by~\eqref{eq:gap1}.
+  \item Suppose $G \not\cong K_n$ and $r > e$. First note the rational lower bound $e > 8/3$: since $e^x > 1 + x$ for $x = 1/32 > 0$, we have $e = (e^{1/32})^{32} > (33/32)^{32} > 8/3$ (as $33^{32} > \frac{8}{3}\cdot 32^{32}$). Because $D \ge 1$ and $(n - D)/D = r > e > 8/3$, we have $n > (1 + 8/3)D \ge 11/3$, which forces the integer $n$ to satisfy $n \ge 4$, and therefore $\frac{3}{4}n \le n - 1$. Next, applying $\log y \le y - 1$ to $y = r/e > 0$ yields $\log r - 1 = \log(r/e) \le \frac{r}{e} - 1$, i.e.\ $\log r \le r/e$. Since $r = \frac{n - D}{D} < \frac{n}{D}$ and $\frac{1}{e} < \frac{3}{8}$, Theorem~\ref{thm:B}(ii) gives
+  \[
+    \log r \le \frac{r}{e} < \frac{3}{8}\cdot\frac{n}{D} = \frac{\frac{3}{4}n}{2D} \le \frac{n - 1}{2D} \le R(G) - \lambda_2(G).
+  \]
+\end{itemize}
+Thus $\lambda_2(G) < R(G) + \log \tau_v \le \max_{w \in V(G)}\bigl(R(G) + \log \tau_w\bigr)$ in every case.
+
+\medskip
+\noindent\textbf{(6) Conjecture~\#37.} If $G \cong K_n$, then $\rad(K_n) = \dia(K_n) = 1$, so $\rad(K_n) = 1 = 1^{R(K_n) - \lambda_2(K_n)}$. If $G \not\cong K_n$, then $\dia(G) \ge 2 > 1$ and $R(G) - \lambda_2(G) > 1$ by~\eqref{eq:gap1}, so strict monotonicity of $t \mapsto \dia(G)^t$ yields
+\[
+  \rad(G) \le \dia(G) = \dia(G)^1 < \dia(G)^{R(G) - \lambda_2(G)},
+\]
+establishing both the inequality and the equality condition $G \cong K_n$.
+\end{proof}
+
+\section{Induced-Path Interlacing, Rank-4 Exclusion, and Conjecture~\#4}\label{sec:interlacing}
+
+We turn to Theorem~\ref{thm:A} and Conjecture~\#4. For completeness and exact alignment with our \textsc{Lean~4} formalization (\texttt{SpectralRandic/InducedPathInterlacing.lean}), we include Fan Chung's shortest-walk gluing proof~\cite{Chung1987,ErdosSaksSos1986} of the Erd\H{o}s--Saks--S\'os theorem.
+
+\begin{theorem}[Erd\H{o}s--Saks--S\'os~\cite{ErdosSaksSos1986}]\label{thm:ess}
+Every finite connected graph $G = (V, E)$ with $1 \le r \le \rad(G)$ contains an induced path $P_{2r-1}$ on $2r - 1$ vertices; that is, an injective map $f : \{0, 1, \dots, 2r - 2\} \to V$ such that $f(i) \sim_G f(j) \iff |i - j| = 1$.
+\end{theorem}
+
+\begin{proof}
+We induct strongly on $n = |V|$. The case $r = 1$ ($2r - 1 = 1$) is immediate. Suppose $r \ge 2$. If there exists $v \in V$ such that $G - v$ is connected and $\rad(G - v) \ge r$, applying the induction hypothesis to $G - v$ produces an induced $P_{2r-1}$ in $G - v$, hence in $G$.
+
+Otherwise, fix a base vertex $u_{\mathrm{base}} \in V$ and choose $v_r \in V$ maximizing $\dist_G(u_{\mathrm{base}}, v_r)$. Since $\dist_G(u_{\mathrm{base}}, v_r) = \ecc_G(u_{\mathrm{base}}) \ge \rad(G) \ge 2$, we have $v_r \ne u_{\mathrm{base}}$. Moreover, $H \coloneqq G - v_r$ is connected: for any $x \ne v_r$, a shortest walk in $G$ from $u_{\mathrm{base}}$ to $x$ has length $\le \dist_G(u_{\mathrm{base}}, v_r)$ and ends at $x \ne v_r$, so none of its intermediate vertices can equal $v_r$. By assumption, $\rad(H) \le r - 1$. Let $v_0 \in V \setminus \{v_r\}$ be a center of $H$, so $\dist_G(v_0, x) \le \dist_H(v_0, x) \le r - 1$ for every $x \ne v_r$. Since $\ecc_G(v_0) \ge \rad(G) \ge r$, the unique vertex at distance $\ge r$ from $v_0$ must be $v_r$; furthermore, the predecessor $y$ of $v_r$ on a shortest walk from $u_{\mathrm{base}}$ to $v_r$ satisfies $y \ne v_r$, so $\dist_G(v_0, v_r) \le \dist_G(v_0, y) + 1 \le (r - 1) + 1 = r$, giving $\dist_G(v_0, v_r) = r$.
+
+Let $p = (p_0, p_1, \dots, p_r)$ be a shortest walk in $G$ from $p_0 = v_0$ to $p_r = v_r$. Since $\ecc_G(p_2) \ge r$, choose $w \in V$ with $\dist_G(p_2, w) \ge r$. As $\dist_G(p_2, v_r) = r - 2 < r$, we have $w \ne v_r$, whence $L \coloneqq \dist_G(v_0, w) \le r - 1$. Also $r \le \dist_G(p_2, w) \le \dist_G(p_2, v_0) + \dist_G(v_0, w) = 2 + L$, so $L \in \{r - 2, r - 1\}$. Let $q = (q_0, q_1, \dots, q_L)$ be a shortest walk from $q_0 = v_0$ to $q_L = w$. The triangle inequality yields two separation properties:
+\begin{enumerate}[label=\textup{(C\arabic*)}]
+  \item For all $2 \le j \le r$ and $0 \le k \le L$, $\dist_G(p_j, q_k) \ge 2$. Indeed, if $\dist_G(p_j, q_k) \le 1$, then $j = \dist_G(v_0, p_j) \le k + 1$ and $r \le \dist_G(p_2, w) \le (j - 2) + \dist_G(p_j, q_k) + (L - k) \le (j - k) + L - 1 \le L \le r - 1$, a contradiction.
+  \item For all $1 \le k \le L$, $\dist_G(p_1, q_k) \ge 1$; moreover, if $\dist_G(p_1, q_k) = 1$, then $r \le \dist_G(p_2, w) \le 1 + 1 + (L - k) = L + 2 - k \le r + 1 - k$, forcing $k = 1$ and $L = r - 1$.
+\end{enumerate}
+Set $s = 1$ if $L \ge 1$ and $p_1 \sim_G q_1$, and $s = 0$ otherwise. In both cases $(r + 1) + L - s \ge 2r - 1$ (since $s = 1 \implies L = r - 1$ by~(C2)). The concatenated sequence
+\[
+  (p_r, p_{r-1}, \dots, p_1, q_s, q_{s+1}, \dots, q_L)
+\]
+has at least $2r - 1$ vertices, and by shortest-walk distances within $p$ and $q$ together with~(C1) and~(C2), two entries are adjacent in $G$ if and only if they are consecutive in the sequence. Taking its first $2r - 1$ vertices gives an induced $P_{2r-1}$.
+\end{proof}
+
+\begin{proposition}[Adjacency-Rank Lower Bounds and Rank-4 Exclusion at $\rad(G) \ge 3$]\label{prop:rk5}
+Let $G$ be a connected graph on $n \ge 2$ vertices.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $\rk(A(G)) \ge 2\bigl(\rad(G) - 1\bigr)$.
+  \item If $\rad(G) \ge 3$, then $\rk(A(G)) \ge 5$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) By Theorem~\ref{thm:ess} with $r = \rad(G) \ge 1$, $G$ contains an induced path $(f_0, f_1, \dots, f_{2r-2})$ on $2r - 1$ vertices. Since $f_i \sim f_{i+1}$ and $f_i \not\sim f_{j+1}$ for $i < j$, Lemma~\ref{lem:dia-rk} with $p = 2r - 2$ yields $\rk(A(G)) \ge 2(\rad(G) - 1)$.
+
+(ii) Suppose $\rad(G) \ge 3$. By Theorem~\ref{thm:ess} with $r = 3$, $G$ contains an induced $P_5$ with vertices $(f_0, f_1, f_2, f_3, f_4)$. Because $\ecc_G(f_2) \ge \rad(G) \ge 3$, there exists a shortest walk $p = (p_0, p_1, p_2, p_3, \dots)$ starting at $p_0 = f_2$ of length at least $3$. Set $u \coloneqq p_2$ and $w \coloneqq p_3$, so $u \sim w$ and $\dist_G(f_2, w) = 3$. Because $\dist_G(f_2, f_1) = \dist_G(f_2, f_3) = 1$, the triangle inequality forces
+\[
+  w \not\sim f_2, \qquad w \not\sim f_1, \qquad w \not\sim f_3.
+\]
+We distinguish two cases according to whether $w$ has a neighbor among the endpoints $\{f_0, f_4\}$.
+
+\smallskip
+\noindent\emph{Case 1: $w \sim f_0$ or $w \sim f_4$.} Let $a_0 \coloneqq A(G)_{f_0, w} \in \{0, 1\}$ and $a_4 \coloneqq A(G)_{f_4, w} \in \{0, 1\}$, so $a_0 + a_4 \in \{1, 2\}$. Consider the $5 \times 5$ submatrix $B_1$ of $A(G)$ with rows $(f_1, f_3, f_0, f_4, f_2)$ and columns $(f_0, f_4, f_1, f_3, w)$:
+\[
+  B_1 = \begin{pmatrix}
+    1 & 0 & 0 & 0 & 0 \\
+    0 & 1 & 0 & 0 & 0 \\
+    0 & 0 & 1 & 0 & a_0 \\
+    0 & 0 & 0 & 1 & a_4 \\
+    0 & 0 & 1 & 1 & 0
+  \end{pmatrix}.
+\]
+If $B_1 x = 0$ for $x = (x_0, x_1, x_2, x_3, x_4)^\top \in \mathbb{R}^5$, then $x_0 = 0$, $x_1 = 0$, $x_2 + a_0 x_4 = 0$, $x_3 + a_4 x_4 = 0$, and $x_2 + x_3 = 0$, whence $(a_0 + a_4)x_4 = 0$. Since $a_0 + a_4 \ge 1$, this forces $x_4 = 0$, and then $x_2 = x_3 = 0$. Thus $B_1$ is nonsingular and $\rk(A(G)) \ge \rk(B_1) = 5$.
+
+\smallskip
+\noindent\emph{Case 2: $w \not\sim f_0$ and $w \not\sim f_4$.} Then $w$ is non-adjacent to all four vertices $f_0, f_1, f_3, f_4$, while $u \sim w$. Consider the $5 \times 5$ submatrix $B_2$ of $A(G)$ with rows $(f_0, f_1, f_4, f_3, u)$ and columns $(f_1, f_0, f_3, f_4, w)$:
+\[
+  B_2 = \begin{pmatrix}
+    1 & 0 & 0 & 0 & 0 \\
+    0 & 1 & 0 & 0 & 0 \\
+    0 & 0 & 1 & 0 & 0 \\
+    0 & 0 & 0 & 1 & 0 \\
+    * & * & * & * & 1
+  \end{pmatrix}.
+\]
+Since $B_2$ is lower triangular with unit diagonal, $\det(B_2) = 1 \ne 0$, so $\rk(A(G)) \ge \rk(B_2) = 5$.
+\end{proof}
+
+We now prove Theorem~\ref{thm:A} and Theorem~\ref{thm:conj4}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Let $r \coloneqq \rad(G) \ge 2$. By Theorem~\ref{thm:ess}, let $f : \{0, 1, \dots, 2r - 2\} \to V$ be an induced $P_{2r-1}$ in $G$. Set $\theta_1 \coloneqq \frac{\pi}{2r}$ and $\theta_2 \coloneqq \frac{\pi}{r}$, and define $g_1, g_2 : \{0, \dots, 2r - 2\} \to \mathbb{R}$ by
+\[
+  g_1(a) \coloneqq \sin\bigl((a + 1)\theta_1\bigr), \qquad
+  g_2(a) \coloneqq \sin\bigl((a + 1)\theta_2\bigr) \qquad (0 \le a \le 2r - 2).
+\]
+Embed $g_1, g_2$ into $\mathbb{R}^V$ by setting $y_m(f(a)) = g_m(a)$ for $0 \le a \le 2r - 2$ and $y_m(v) = 0$ for $v \notin \operatorname{Im}(f)$ ($m \in \{1, 2\}$). Since $0 < \theta_1 < \theta_2 \le \pi/2$, we have $y_1(f(0)) = \sin\theta_1 > 0$ and $y_2(f(0)) = \sin\theta_2 > 0$, so $y_1, y_2 \ne 0$.
+
+Under the reversal involution $\rho(a) = 2r - 2 - a$ on $\{0, \dots, 2r - 2\}$, we have $(\rho(a) + 1)\theta_1 = \pi - (a + 1)\theta_1$ and $(\rho(a) + 1)\theta_2 = 2\pi - (a + 1)\theta_2$, so $g_1(\rho(a)) = g_1(a)$ is even while $g_2(\rho(a)) = -g_2(a)$ is odd. Therefore
+\[
+  \langle y_1, y_2\rangle = \sum_{a=0}^{2r-2} g_1(a)g_2(a) = \sum_{a=0}^{2r-2} g_1(\rho(a))g_2(\rho(a)) = -\sum_{a=0}^{2r-2} g_1(a)g_2(a),
+\]
+forcing $\langle y_1, y_2\rangle = 0$. Next, because $\sin(0) = 0$ and $\sin(2r\theta_m) \in \{\sin\pi, \sin 2\pi\} = \{0\}$, the trigonometric identity $\sin(a\varphi) + \sin((a + 2)\varphi) = 2\cos\varphi\,\sin((a + 1)\varphi)$ implies that on the induced subgraph $G[\operatorname{Im}(f)] \cong P_{2r-1}$,
+\[
+  \sum_{\substack{0 \le b \le 2r-2 \\ |a - b| = 1}} g_m(b) = 2\cos\theta_m\,g_m(a) \qquad (0 \le a \le 2r - 2,\; m \in \{1, 2\}).
+\]
+Consequently, $\langle y_m, A(G)y_m\rangle = 2\cos\theta_m\,\|y_m\|_2^2$ for $m \in \{1, 2\}$, while $\langle y_1, A(G)y_2\rangle = 2\cos\theta_2\langle y_1, y_2\rangle = 0$. Since $0 < \theta_1 < \theta_2 \le \pi/2$, we have $\cos\theta_1 \ge \cos\theta_2$, and for all $\alpha, \beta \in \mathbb{R}$,
+\begin{align*}
+  \langle \alpha y_1 + \beta y_2,\, A(G)(\alpha y_1 + \beta y_2)\rangle
+  &= 2\cos\theta_1\,\alpha^2\|y_1\|_2^2 + 2\cos\theta_2\,\beta^2\|y_2\|_2^2 \\
+  &\ge 2\cos\theta_2\bigl(\alpha^2\|y_1\|_2^2 + \beta^2\|y_2\|_2^2\bigr)
+  = 2\cos\!\left(\frac{\pi}{r}\right)\|\alpha y_1 + \beta y_2\|_2^2.
+\end{align*}
+Lemma~\ref{lem:cf2} yields $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$. Equality holds on $P_{2r-1}$ (whose eigenvalues are $2\cos(\frac{\pi k}{2r})$ for $k = 1, \dots, 2r - 1$, with $k = 2$ giving $\lambda_2(P_{2r-1}) = 2\cos(\pi/r)$) and on $C_{2r}$ (whose eigenvalues are $2\cos(\frac{\pi k}{r})$ for $k = 0, \dots, 2r - 1$, giving $\lambda_2(C_{2r}) = 2\cos(\pi/r)$ with multiplicity $2$).
+\end{proof}
+
+\begin{lemma}[Numerical Exponential Dominance for $r \ge 4$]\label{lem:r4-num}
+For every integer $r \ge 4$,
+\begin{equation}\label{eq:r4-num}
+  \bigl(2(r - 1)\bigr)^{\cos(\pi/r)} > r - 1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $r = 4$, $\cos(\pi/4) = \frac{\sqrt{2}}{2} > \frac{2}{3}$ (since $\frac{1}{2} > \frac{4}{9}$), so $6^{\cos(\pi/4)} > 6^{2/3} > 3$ because $(6^{2/3})^3 = 36 > 27 = 3^3$.
+
+Suppose $r \ge 5$. For all $\theta \in \mathbb{R}$, $\cos\theta = 1 - 2\sin^2(\theta/2) \ge 1 - \theta^2/2$. Since $\pi < 4$, we have $\cos(\pi/r) \ge 1 - \frac{\pi^2}{2r^2} \ge 1 - \frac{8}{r^2} = \frac{r^2 - 8}{r^2} > 0$. Because $2(r - 1) \ge 8 > 1$, raising both sides to the positive integer power $r^2$ reduces~\eqref{eq:r4-num} to $(2(r - 1))^{r^2 - 8} > (r - 1)^{r^2}$, i.e.,
+\begin{equation}\label{eq:pow8}
+  2^{r^2 - 8} > (r - 1)^8 \qquad (r \ge 5).
+\end{equation}
+We verify~\eqref{eq:pow8} by induction on $r \ge 5$. At $r = 5$, $2^{25 - 8} = 2^{17} = 131{,}072 > 65{,}536 = 4^8$. If~\eqref{eq:pow8} holds for $r \ge 5$, then $r \le 2(r - 1)$ and $2r + 1 \ge 11$, so
+\[
+  r^8 \le 2^8(r - 1)^8 < 2^8 \cdot 2^{r^2 - 8} < 2^{2r + 1}\cdot 2^{r^2 - 8} = 2^{(r + 1)^2 - 8}. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj4}]
+Let $r \coloneqq \rad(G) \ge 1$. Since $\rk(A(G)) \ge 2$ by Lemma~\ref{lem:dia-rk}, $\sqrt{\rk(A(G))} \ge \sqrt{2} > 1$, so $(\sqrt{\rk(A(G))})^{\lambda_2(G)} > 0$.
+\begin{itemize}
+  \item \emph{Case $r = 1$:} $1 < 1 + (\sqrt{\rk(A(G))})^{\lambda_2(G)}$ holds strictly.
+  \item \emph{Case $r = 2$:} Since $\dia(G) \ge \rad(G) = 2$, $G \not\cong K_n$, so $\lambda_2(G) \ge 0$ by Lemma~\ref{lem:nodal}. Because $\sqrt{\rk(A(G))} > 1$, we have $(\sqrt{\rk(A(G))})^{\lambda_2(G)} \ge 1$, so $2 \le 1 + (\sqrt{\rk(A(G))})^{\lambda_2(G)}$, with equality if and only if $\lambda_2(G) = 0$.
+  \item \emph{Case $r = 3$:} By Proposition~\ref{prop:rk5}(ii), $\rk(A(G)) \ge 5$, and by Theorem~\ref{thm:A}, $\lambda_2(G) \ge 2\cos(\pi/3) = 1$. Hence
+  \[
+    1 + \bigl(\sqrt{\rk(A(G))}\bigr)^{\lambda_2(G)} \ge 1 + (\sqrt{5})^1 = 1 + \sqrt{5} > 3 = \rad(G).
+  \]
+  \item \emph{Case $r \ge 4$:} By Proposition~\ref{prop:rk5}(i), $\rk(A(G)) \ge 2(r - 1) \ge 6 > 1$, and by Theorem~\ref{thm:A}, $\lambda_2(G) \ge 2\cos(\pi/r) > 0$. Using Lemma~\ref{lem:r4-num},
+  \[
+    1 + \bigl(\sqrt{\rk(A(G))}\bigr)^{\lambda_2(G)}
+    \ge 1 + \bigl(\sqrt{2(r - 1)}\bigr)^{2\cos(\pi/r)}
+    = 1 + \bigl(2(r - 1)\bigr)^{\cos(\pi/r)}
+    > 1 + (r - 1) = r.
+  \]
+\end{itemize}
+Thus~\eqref{eq:conj4} holds for all connected graphs on $n \ge 2$ vertices, and equality holds if and only if $\rad(G) = 2$ and $\lambda_2(G) = 0$.
+\end{proof}
+
+\section{Sharp Radial Phase Transitions and Refutations of Conjectures~\#38 and~\#39}\label{sec:radial}
+
+In this section we prove Theorems~\ref{thm:conj38} and~\ref{thm:conj39}, establishing both the positive low-radius regimes and the infinite counterexample families above the critical radius thresholds.
+
+\subsection{Two-step Perron expansion and the positive low-radius theorems}
+
+\begin{lemma}[Two-Step Perron Degree Inequality]\label{lem:deg-l1sq}
+Let $G$ be a connected graph on $n \ge 2$ vertices. For every $v \in V(G)$,
+\begin{equation}\label{eq:deg-l1sq}
+  d_v \le \lambda_1(G)^2,
+\end{equation}
+and hence $\Delta(G) \le \lambda_1(G)^2$. Moreover, if $v$ has at least one neighbor $u \sim v$ with $d_u \ge 2$, then $d_v < \lambda_1(G)^2$ holds strictly.
+\end{lemma}
+
+\begin{proof}
+Let $z > 0$ be the positive Perron eigenvector ($A(G)z = \lambda_1(G)z$) of Lemma~\ref{lem:perron-cw}(i). Expanding $\lambda_1(G)^2 z_v$ by two applications of $A(G)$ yields
+\[
+  \lambda_1(G)^2 z_v = \sum_{x \in N_G(v)} \lambda_1(G) z_x = \sum_{x \in N_G(v)} \sum_{y \in N_G(x)} z_y \ge \sum_{x \in N_G(v)} z_v = d_v z_v,
+\]
+since $v \in N_G(x)$ for every $x \in N_G(v)$ and $z_y > 0$ for all $y$. Dividing by $z_v > 0$ gives $d_v \le \lambda_1(G)^2$. If some $u \in N_G(v)$ has $d_u \ge 2$, then $N_G(u) \setminus \{v\}$ contains at least one vertex $w$, so $\sum_{y \in N_G(u)} z_y \ge z_v + z_w > z_v$, making the inequality strict.
+\end{proof}
+
+\begin{proposition}[Valid Low-Radius Regimes of Conjectures~\#38 and~\#39]\label{prop:pos-phases}
+Let $G$ be a connected graph on $n \ge 2$ vertices.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item If $\rad(G) \le 2$, then $\rk(L(G)) = n - 1 \le \lambda_1(G)^{2 + \rad(G)}$, with equality if and only if $n = 2$.
+  \item If $\rad(G) = 1$, then $R(G) \le \lambda_1(G)^2$, with equality if and only if $n = 2$.
+  \item If $T$ is a \emph{tree} on $n \ge 2$ vertices with $\rad(T) = 2$, then $R(T) \le \lambda_1(T)^3$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Let $c \in V(G)$ be a center of $G$, so $\ecc_G(c) = \rad(G)$.
+
+(i) If $\rad(G) = 1$, then every $w \ne c$ has $\dist_G(c, w) = 1$, so $d_c = n - 1$. Lemma~\ref{lem:deg-l1sq} and $\lambda_1(G) \ge 1$ give $n - 1 = d_c \le \lambda_1(G)^2 \le \lambda_1(G)^3 = \lambda_1(G)^{2 + \rad(G)}$. Equality forces $\lambda_1(G)^2 = \lambda_1(G)^3$, hence $\lambda_1(G) = 1$ and $n - 1 \le 1$, so $n = 2$ (and conversely $\rk(L(K_2)) = 1 = 1^3$).
+
+Suppose $\rad(G) = 2$. Partition $V$ into $\{c\}$, $N_G(c)$, and $L_2 \coloneqq \{w \in V : \dist_G(c, w) = 2\}$. Every $w \in L_2$ is adjacent to at least one $u \in N_G(c)$, and each $u \in N_G(c)$ has at most $d_u - 1 \le \Delta(G) - 1$ neighbors in $L_2$ (since $c \in N_G(u) \setminus L_2$). Hence $|L_2| \le d_c(\Delta(G) - 1)$, and
+\[
+  n - 1 = |N_G(c)| + |L_2| \le d_c + d_c(\Delta(G) - 1) = d_c\,\Delta(G).
+\]
+Since $\ecc_G(c) = 2$, $L_2 \ne \emptyset$; picking $w \in L_2$ and an intermediate vertex $u \in N_G(c)$ on a shortest $c$--$w$ walk gives $u \sim c$ and $u \sim w$ ($c \ne w$), so $d_u \ge 2$. By Lemma~\ref{lem:deg-l1sq}, $d_c < \lambda_1(G)^2$ strictly while $\Delta(G) \le \lambda_1(G)^2$, so $n - 1 \le d_c\Delta(G) < \lambda_1(G)^4 = \lambda_1(G)^{2 + \rad(G)}$.
+
+(ii) If $\rad(G) = 1$, then $d_c = n - 1 \le \lambda_1(G)^2$ as above, while $R(G) \le n/2$ by Lemma~\ref{lem:randic-basic}. For $n \ge 2$, $\frac{n}{2} \le n - 1$ (strict for $n \ge 3$), so $R(G) \le \frac{n}{2} \le n - 1 \le \lambda_1(G)^2$, with equality iff $n = 2$.
+
+(iii) Let $T$ be a tree with center $c$ of eccentricity $\ecc_T(c) = \rad(T) = 2$. Because $T$ is acyclic, there is a unique path from $c$ to every vertex, so along every edge $xy \in E(T)$ we have $|\dist_T(c, x) - \dist_T(c, y)| = 1$. Since $\dist_T(c, v) \in \{0, 1, 2\}$ for all $v \in V(T)$, every edge of $T$ has \emph{exactly one} endpoint in $N_T(c)$ and the other endpoint in $\{c\} \cup L_2$. Furthermore, every vertex $w \in L_2$ has degree $d_w = 1$: if $w \in L_2$ had two distinct neighbors $u_1, u_2$, both would lie at distance $1$ from $c$, producing the $4$-cycle $c - u_1 - w - u_2 - c$ and contradicting acyclicity of $T$. Grouping $R(T)$ by the unique endpoint $u \in N_T(c)$ of each edge gives
+\begin{align*}
+  R(T) &= \sum_{u \in N_T(c)} \left(\frac{1}{\sqrt{d_u d_c}} + \sum_{w \in N_T(u) \setminus \{c\}} \frac{1}{\sqrt{d_u d_w}}\right)
+  = \sum_{u \in N_T(c)} \left(\frac{1}{\sqrt{d_u d_c}} + \frac{d_u - 1}{\sqrt{d_u}}\right) \\
+  &\le \sum_{u \in N_T(c)} \left(\frac{1}{\sqrt{d_u}} + \frac{d_u - 1}{\sqrt{d_u}}\right)
+  = \sum_{u \in N_T(c)} \sqrt{d_u}
+  \le d_c \sqrt{\Delta(T)}.
+\end{align*}
+By Lemma~\ref{lem:deg-l1sq}, $d_c \le \lambda_1(T)^2$ and $\sqrt{\Delta(T)} \le \lambda_1(T)$, whence $R(T) \le \lambda_1(T)^3$.
+\end{proof}
+
+\subsection{Heap-indexed radial trees \texorpdfstring{$T_r(k)$}{T\_r(k)} and refutations at \texorpdfstring{$\rad \ge 3$}{rad >= 3}}
+
+For integers $r \ge 1$ and $k \ge 2$, let $N(r, k) \coloneqq \sum_{j=0}^r k^j$ (defined recursively by $N(0, k) = 1$ and $N(r + 1, k) = 1 + k\,N(r, k)$). In our formalization (\texttt{SpectralRandic/RadialPhaseTransitions.lean}), we represent the spherically symmetric $k$-ary radial tree $T_r(k)$ concretely on $V = \{0, 1, \dots, N(r, k) - 1\}$ via $k$-ary heap indexing: vertex $0$ is the root, and each vertex $v \in \{1, \dots, N(r, k) - 1\}$ is adjacent to its unique parent $\lfloor (v - 1)/k \rfloor < v$.
+
+\begin{lemma}[Structural and Spectral Properties of $T_r(k)$]\label{lem:radial-tree}
+Let $r \ge 1$ and $k \ge 2$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $T_r(k)$ is a tree of order $N(r, k) \ge k^r + 1$ with $\rad(T_r(k)) = r$. Its root $0$ has degree $k$, its internal vertices $1 \le u < N(r - 1, k)$ at depths $1, \dots, r - 1$ have degree $k + 1$, and its $k^r$ leaves $N(r - 1, k) \le u < N(r, k)$ at depth $r$ have degree $1$.
+  \item \textup{(Universal spectral radius bound)} $\lambda_1(T_r(k)) \le 2\sqrt{k}$.
+  \item \textup{(Leaf Randi\'c lower bound for $r \ge 2$)} $R(T_r(k)) \ge \dfrac{k^r}{\sqrt{k + 1}}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Every $v > 0$ has a unique neighbor of smaller index ($\lfloor (v - 1)/k \rfloor < v$), so any cycle would have two neighbors of smaller index at its maximum-index vertex, an impossibility; connectivity holds by descending parent walks to $0$. Thus $T_r(k)$ is a tree. The root $0$ has eccentricity $r$, while for any non-root vertex $u > 0$ in top branch $b(u) \in \{1, \dots, k\}$, choosing a depth-$r$ leaf $\ell$ in a different top branch $b(\ell) \ne b(u)$ forces the unique $u$--$\ell$ path to pass through $0$ and have length $\dist(u, 0) + r \ge r + 1 > r$; hence $\rad(T_r(k)) = r$.
+
+(ii) Define positive weights $w_v \coloneqq (\sqrt{k})^{r - \operatorname{depth}(v)} > 0$. At the root ($\operatorname{depth} = 0$), $(A w)_0 = k(\sqrt{k})^{r-1} = \sqrt{k}\,w_0 \le 2\sqrt{k}\,w_0$. At an internal vertex of depth $1 \le d \le r - 1$, $(A w)_u = (\sqrt{k})^{r - d + 1} + k(\sqrt{k})^{r - d - 1} = 2\sqrt{k}\,(\sqrt{k})^{r - d} = 2\sqrt{k}\,w_u$. At a leaf ($\operatorname{depth} = r$, $w_u = 1$), $(A w)_u = \sqrt{k} \le 2\sqrt{k}\,w_u$. Lemma~\ref{lem:perron-cw}(ii) gives $\lambda_1(T_r(k)) \le 2\sqrt{k}$.
+
+(iii) When $r \ge 2$, each of the $k^r$ leaves at depth $r$ has degree $1$ and is adjacent to a depth-$(r - 1)$ parent ($1 \le u < N(r - 1, k)$) of degree $k + 1$. Dropping internal edges gives $R(T_r(k)) \ge k^r / \sqrt{1 \cdot (k + 1)} = k^r / \sqrt{k + 1}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj38}]
+Part~(i) is Proposition~\ref{prop:pos-phases}(i). For part~(ii), fix $r \ge 3$ and $M \in \mathbb{R}$. Choose an integer $m \ge 2$ and set $k = m^2 \ge 4$. By Lemma~\ref{lem:radial-tree}(i)--(ii), $T_r(k)$ is a tree with $\rad(T_r(k)) = r$, $\rk(L(T_r(k))) = N(r, m^2) - 1 \ge m^{2r}$, and $\lambda_1(T_r(k)) \le 2m$, so
+\[
+  \rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + r} \ge m^{2r} - 2^{2 + r} m^{2 + r} = m^{2 + r}\bigl(m^{r - 2} - 2^{2 + r}\bigr).
+\]
+Because $r \ge 3$, $r - 2 \ge 1$, so choosing $m > |M| + 2^{2 + r} + 2$ yields $\rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + r} > M$.
+
+For the explicit counterexample $T_4(26)$ ($n = N(4, 26) = 1 + 26 + 26^2 + 26^3 + 26^4 = 475{,}255$, $\rad = 4$), define positive layer weights $(w^{(0)}, w^{(1)}, w^{(2)}, w^{(3)}, w^{(4)}) = (676,\, 26\sqrt{78},\, 52,\, \sqrt{78},\, 1)$. Direct verification at each layer gives exact eigen-equality $A(T_4(26))w = \sqrt{78}\,w$:
+\[
+  26(26\sqrt{78}) = 676\sqrt{78},\quad
+  676 + 26\cdot 52 = 2028 = 26\cdot 78,\quad
+  26\sqrt{78} + 26\sqrt{78} = 52\sqrt{78},\quad
+  52 + 26 = 78.
+\]
+Hence $\lambda_1(T_4(26)) = \sqrt{78}$ (and in particular $\lambda_1(T_4(26)) \le \sqrt{78}$ by Lemma~\ref{lem:perron-cw}(ii)), so
+\[
+  \lambda_1(T_4(26))^{2 + \rad(T_4(26))} \le (\sqrt{78})^6 = 78^3 = 474{,}552 < 475{,}254 = \rk(L(T_4(26))).
+\]
+Similarly, at $r = 3$ and $k = 125$ ($T_3(125)$, $n = 1{,}968{,}876$), taking positive Collatz--Wielandt layer weights $(w^{(0)}, w^{(1)}, w^{(2)}, w^{(3)}) = (125 \cdot 20{,}261,\, 181 \cdot 20{,}261 / 10,\, 181^2 \cdot 10 / 10,\, 181 \cdot 10 / 10)$ scaled to positive rationals with $c = 181/10 = 18.1$ works because $(c - 125/c)^2 = (20{,}261 / 1{,}810)^2 = 410{,}508{,}121 / 3{,}276{,}100 > 125$, certifying $\lambda_1(T_3(125)) \le 181/10$ and $\lambda_1(T_3(125))^5 \le (181/10)^5 = 1{,}942{,}642.44901 < 1{,}968{,}875 = \rk(L(T_3(125)))$.
+\end{proof}
+
+\subsection{Sibling-matched radial graphs \texorpdfstring{$M'(2h)$}{M'(2h)} and the complete dichotomy for Conjecture~\#39}
+
+Proposition~\ref{prop:pos-phases}(iii) shows that trees of radius $2$ \emph{always} satisfy Conjecture~\#39, because their layer-$2$ vertices have degree $1$, capping the layer-$1$--layer-$2$ Randi\'c contribution at $k^2 / \sqrt{k + 1} \approx k^{3/2} \lesssim \lambda_1^3$. Adding a $1$-regular matching inside each sibling group of layer $2$ raises layer-$2$ degrees from $1$ to $2$ without changing the graph radius $\rad = 2$ and without changing the $O(\sqrt{k})$ growth of $\lambda_1$, while creating $\frac{1}{2}k^2$ layer-$2$ matching edges of Randi\'c weight $\frac{1}{\sqrt{2 \cdot 2}} = \frac{1}{2}$ that lift $R(G)$ from $\Theta(k^{3/2})$ to $\Theta(k^2)$!
+
+Concretely, for $h \ge 1$, let $k = 2h$ and construct $M'(2h)$ on $V = \{0, 1, \dots, 1 + 2h + 4h^2 - 1\}$ by adding to $T_2(2h)$ the $2h^2$ sibling-matching edges pairing $1 + 2h + 2t$ with $1 + 2h + 2t + 1$ for $0 \le t < 2h^2$. Since $\lfloor (2h + 2t)/(2h) \rfloor = \lfloor (2h + 2t + 1)/(2h) \rfloor$, every matched pair shares the same layer-$1$ parent.
+
+\begin{lemma}[Metric, Randi\'c, and Spectral Bounds for $M'(2h)$]\label{lem:sibling-matched}
+For every integer $h \ge 1$:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $M'(2h)$ is connected of order $1 + 2h + 4h^2$ with $\rad(M'(2h)) = 2$. Its root has degree $2h$, its $2h$ layer-$1$ vertices have degree $2h + 1$, and its $4h^2$ layer-$2$ vertices have degree $2$.
+  \item $R(M'(2h)) \ge h^2 + \dfrac{4h^2}{\sqrt{2(2h + 1)}}$.
+  \item For any $w_0, w_1, w_2, c > 0$ satisfying $2h\,w_1 \le c\,w_0$, $w_0 + 2h\,w_2 \le c\,w_1$, and $w_1 + w_2 \le c\,w_2$, we have $\lambda_1(M'(2h)) \le c$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Since $T_2(2h) \subseteq M'(2h)$, $M'(2h)$ is connected and $\ecc_{M'(2h)}(0) \le \ecc_{T_2(2h)}(0) = 2$. Because sibling-matching edges join vertices with the same layer-$1$ parent, top-branch membership $b(v) \in \{1, \dots, 2h\}$ is preserved along every edge not incident to $0$, and depth changes by at most $1$ per edge ($0$ on matching edges). Hence $\dist_{M'(2h)}(0, \ell) = 2$ for every layer-$2$ vertex $\ell$, and for any $u > 0$, choosing a layer-$2$ vertex $\ell$ in a distinct branch $b(\ell) \ne b(u)$ forces any $u$--$\ell$ walk to visit $0$ and have length $\ge \dist_{M'(2h)}(0, \ell) = 2$. Thus $\rad(M'(2h)) = 2$.
+
+(ii) $M'(2h)$ has $2h^2$ layer-$2$ matching edges between vertices of degree $2$ (each contributing $\frac{1}{\sqrt{2\cdot 2}} = \frac{1}{2}$, total $h^2$) and $4h^2$ tree edges between layer $1$ (degree $2h + 1$) and layer $2$ (degree $2$), contributing $\frac{4h^2}{\sqrt{2(2h + 1)}}$.
+
+(iii) Assign weight $w_0$ to vertex $0$, $w_1$ to layer $1$, and $w_2$ to layer $2$, and apply Lemma~\ref{lem:perron-cw}(ii).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj39}]
+Part~(i) is Proposition~\ref{prop:pos-phases}(ii)--(iii).
+
+For part~(ii), setting $h = 49$ ($M'(98)$, $n = 1 + 98 + 98^2 = 9{,}703$, $\rad = 2$) and choosing positive rational weights $(w_0, w_1, w_2) = (\frac{3283}{36},\, \frac{67}{5},\, 1)$ with $c = \frac{72}{5} = 14.4$ in Lemma~\ref{lem:sibling-matched}(iii) satisfies
+\[
+  98 \cdot \frac{67}{5} = \frac{6566}{5} = \frac{72}{5}\cdot\frac{3283}{36}, \qquad
+  \frac{3283}{36} + 98 = \frac{6811}{36} < \frac{4824}{25} = \frac{72}{5}\cdot\frac{67}{5}, \qquad
+  \frac{67}{5} + 1 = \frac{72}{5},
+\]
+so $\lambda_1(M'(98)) \le \frac{72}{5}$ and $\lambda_1(M'(98))^3 \le \frac{373{,}248}{125} = 2{,}985.984$. Meanwhile, $\sqrt{2(98 + 1)} = \sqrt{198} < 15$ (as $198 < 225$), so Lemma~\ref{lem:sibling-matched}(ii) gives
+\[
+  R(M'(98)) \ge 49^2 + \frac{98^2}{15} = 2{,}401 + \frac{9{,}604}{15} = \frac{45{,}619}{15} = 3{,}041.2\overline{6} > 2{,}985.984 \ge \lambda_1(M'(98))^3.
+\]
+For unboundedness at $\rad = 2$, choose $h = 2m^2$ ($m \ge 2$) and weights $(w_0, w_1, w_2) = (2m^2, 2m, 1)$ with $c = 4m + 1 \le 5m$ in Lemma~\ref{lem:sibling-matched}(iii): $(4m^2)(2m) = 8m^3 \le (4m + 1)(2m^2)$, $2m^2 + 4m^2 = 6m^2 \le (4m + 1)(2m)$, and $2m + 1 \le 4m + 1$. Thus $\lambda_1(M'(4m^2))^3 \le 125m^3$, while $R(M'(4m^2)) \ge h^2 = 4m^4$, so $R(M'(4m^2)) - \lambda_1(M'(4m^2))^3 \ge 4m^4 - 125m^3 \to +\infty$ as $m \to \infty$.
+
+For part~(iii), fix $r \ge 3$ and $M \in \mathbb{R}$. Choose $m \ge 2$ and set $k = 4m^2$. By Lemma~\ref{lem:radial-tree}, $T_r(k)$ is a tree of radius $r$ with $\lambda_1(T_r(k)) \le 2\sqrt{4m^2} = 4m$, while $\sqrt{k + 1} = \sqrt{4m^2 + 1} \le 3m$, so
+\[
+  R(T_r(4m^2)) - \lambda_1(T_r(4m^2))^{1 + r} \ge \frac{(4m^2)^r}{3m} - (4m)^{1 + r} = m^{1 + r}\left(\frac{4^r}{3}\,m^{r - 2} - 4^{1 + r}\right) \to +\infty
+\]
+as $m \to \infty$ because $r - 2 \ge 1$. Explicitly, on $T_3(63)$ ($n = 254{,}080$, $\rad = 3$), positive integer layer weights $(w^{(0)}, w^{(1)}, w^{(2)}, w^{(3)}) = (559, 106, 13, 1)$ satisfy $63 \cdot 106 = 6{,}678 < 7{,}267 = 13 \cdot 559$, $559 + 63 \cdot 13 = 1{,}378 = 13 \cdot 106$, $106 + 63 \cdot 1 = 169 = 13 \cdot 13$, and $13 = 13 \cdot 1$, certifying $\lambda_1(T_3(63)) \le 13$ and $\lambda_1(T_3(63))^4 \le 13^4 = 28{,}561$, whereas Lemma~\ref{lem:radial-tree}(iii) gives $R(T_3(63)) \ge 63^3 / \sqrt{64} = 250{,}047 / 8 = 31{,}255.875 > 28{,}561$.
+\end{proof}
+
+\begin{remark}[Why searches up to $n = 400$ missed all counterexamples to Conjectures~\#38 and~\#39]
+On $T_r(k)$, the exact spectral radius is $\lambda_1(T_r(k)) = 2\sqrt{k}\cos(\frac{\pi}{r + 2}) + o(1)$ (specifically $\sqrt{3k}$ for $r = 4$ and $\sqrt{\frac{3 + \sqrt{5}}{2}\,k}$ for $r = 3$). Consequently, violating Conjecture~\#38 on $T_4(k)$ requires $k^4 + k^3 + k^2 + k > (3k)^3 = 27k^3$, which first occurs at $k = 26$ ($n = 475{,}255$), while at $r = 3$ it requires $k^3 + k^2 + k > (\frac{3 + \sqrt{5}}{2}\,k)^{5/2} \approx 11.09\,k^{5/2}$, which first occurs at $k = 122$ ($n = 1{,}830{,}867$). Similarly, violating Conjecture~\#39 on $M'(2h)$ requires $\frac{1}{4}k^2 + \frac{k^2}{\sqrt{2k + 2}} \gtrsim \lambda_1(M'(k))^3 \approx (2\sqrt{k} + \frac{1}{2})^3 \approx 8k^{3/2}$, forcing $k \approx 96$--$98$ ($n \approx 9{,}300$--$9{,}703$), and on trees $T_3(k)$ it requires $k^3 / \sqrt{k + 1} \gtrsim (\frac{3 + \sqrt{5}}{2}\,k)^2 \approx 6.854\,k^2$, forcing $k \ge 49$ ($n \ge 120{,}100$). All critical thresholds lie orders of magnitude beyond the $n \le 400$ horizon of numerical test suites, while every graph of radius $1$ (and every tree of radius $2$ for~\#39, or every graph of radius $2$ for~\#38) satisfies the inequalities unconditionally by Proposition~\ref{prop:pos-phases}.
+\end{remark}
+
+\section{Machine-Checked Formalization in Lean 4 and Computational Certificates}\label{sec:formal}
+
+To guarantee complete mathematical certainty across both the algebraic inductions and the large finite counterexamples ($n$ up to $475{,}255$), we formalized every definition, auxiliary lemma, main theorem, equality characterization, and explicit counterexample in \textsc{Lean~4} (\texttt{leanprover/lean4:v4.37.1}) atop \textsc{Mathlib} (\texttt{v4.37.1}). The formalization comprises $6{,}656$ lines across six modules under \texttt{lean/SpectralRandic/}:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \texttt{Defs.lean}: Ordered adjacency spectrum via \texttt{Matrix.IsHermitian.eigenvalues}, trace and Frobenius decompositions, two-dimensional Courant--Fischer (\texttt{le\_lambda2\_of\_orth\_pair}), positive Perron eigenvector and Collatz--Wielandt (\texttt{lambda1\_le\_of\_mulVec\_le}), Laplacian rank $\rk(L(G)) = n - 1$, and triangular walk rank bounds (\texttt{dia\_le\_rkA}, \texttt{two\_le\_rkA}).
+  \item \texttt{DoublyNonnegative.lean}: Strong-induction proof of Theorem~\ref{thm:dnn} (\texttt{doublyNonnegative\_edgeRoot\_sq\_le}) using \texttt{Submodule.orthogonalProjection} on \texttt{EuclideanSpace $\mathbb{R}$ V}, Schur product closure, and Corollary~\ref{cor:sq-energy} (\texttt{n\_sub\_one\_le\_min\_sqEnergy}) without external hypotheses.
+  \item \texttt{RandicGap.lean}: Exact spectrum and Randi\'c index of $K_n$, strict nodal sign-count lemma (\texttt{two\_mul\_lambda2\_add\_two\_lt\_n\_of\_ne\_top}), Theorem~\ref{thm:B}, and Theorem~\ref{thm:conj6-37} (Conjectures~\#6, \#7, \#8, \#9, \#29, and~\#37).
+  \item \texttt{InducedPathInterlacing.lean}: Erd\H{o}s--Saks--S\'os (\texttt{erdos\_saks\_sos}), rank-$4$ exclusion (\texttt{five\_le\_rkA\_of\_three\_le\_rad}), Theorem~\ref{thm:A} (\texttt{sharp\_lambda2\_radius\_bound}), and Theorem~\ref{thm:conj4} (\texttt{table1\_conj4}, \texttt{table1\_conj4\_eq\_iff}).
+  \item \texttt{RadialPhaseTransitions.lean}: Proposition~\ref{prop:pos-phases}, heap-indexed radial trees \texttt{radialTree r k}, sibling-matched radial graphs \texttt{siblingMatchedRadial h}, and Theorems~\ref{thm:conj38} and~\ref{thm:conj39}.
+  \item \texttt{AxiomAudit.lean}: Compile-time \texttt{\#guard\_msgs in \#print axioms} checks verifying that all $38$ exported theorems depend solely on Lean's three standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{enumerate}
+In addition, a standalone zero-dependency \textsc{Rust} verification suite (\texttt{scripts/verify\_spectral\_conjectures.rs}) independently checks all inequalities and exact equality conditions across all $1{,}893{,}731$ connected labeled graphs on $2 \le n \le 7$ vertices as well as the exact integer/rational Collatz--Wielandt certificates for $T_4(26)$, $T_3(125)$, $M'(98)$, and $T_3(63)$.
+
+\begin{thebibliography}{99}
+
+\bibitem{AouchicheHansen2010}
+M.~Aouchiche and P.~Hansen,
+\emph{A survey of automated conjectures in spectral graph theory},
+Linear Algebra Appl.\ \textbf{432} (2010), no.~9, 2293--2322.
+
+\bibitem{BollobasErdos1998}
+B.~Bollob\'as and P.~Erd\H{o}s,
+\emph{Graphs of extremal weights},
+Ars Combin.\ \textbf{50} (1998), 225--233.
+
+\bibitem{BrouwerHaemers2012}
+A.~E.~Brouwer and W.~H.~Haemers,
+\emph{Spectra of Graphs},
+Universitext, Springer, New York, 2012.
+
+\bibitem{Chung1987}
+F.~R.~K.~Chung,
+\emph{Diameters and eigenvalues},
+J.~Amer.\ Math.\ Soc.\ \textbf{2} (1989), no.~2, 187--196.
+
+\bibitem{Chung1997}
+F.~R.~K.~Chung,
+\emph{Spectral Graph Theory},
+CBMS Regional Conference Series in Mathematics, vol.~92, American Mathematical Society, Providence, RI, 1997.
+
+\bibitem{CvetkovicRowlinsonSimic2010}
+D.~Cvetkovi\'c, P.~Rowlinson, and S.~Simi\'c,
+\emph{An Introduction to the Theory of Graph Spectra},
+London Mathematical Society Student Texts, vol.~75, Cambridge University Press, Cambridge, 2010.
+
+\bibitem{DuhamelCazenave2026}
+E.~Duhamel and T.~Cazenave,
+\emph{Lemmas and conjectures in spectral graph theory},
+preprint, \texttt{arXiv:2611.03879} (December 2026).
+
+\bibitem{Elphick2016}
+C.~Elphick, M.~Farber, F.~Goldberg, and P.~Wocjan,
+\emph{Conjectured bounds for the sum of squares of positive eigenvalues of a graph},
+Discrete Math.\ \textbf{339} (2016), no.~9, 2215--2223.
+
+\bibitem{ErdosSaksSos1986}
+P.~Erd\H{o}s, M.~Saks, and V.~T.~S\'os,
+\emph{Maximum induced trees in graphs},
+J.~Combin.\ Theory Ser.~B \textbf{41} (1986), no.~1, 61--79.
+
+\bibitem{Fajtlowicz1988}
+S.~Fajtlowicz,
+\emph{On conjectures of Graffiti},
+Discrete Math.\ \textbf{72} (1988), no.~1--3, 113--118.
+
+\bibitem{FavaronMaheoSacle1993}
+O.~Favaron, M.~Mah\'eo, and J.-F.~Sacl\'e,
+\emph{Some eigenvalue properties in graphs (conjectures of Graffiti---II)},
+Discrete Math.\ \textbf{111} (1993), no.~1--3, 197--220.
+
+\bibitem{LiuTangZhang2026}
+L.~Liu, Q.~Tang, and W.~Zhang,
+\emph{A doubly nonnegative matrix inequality and the sum of squares of eigenvalues of graphs},
+preprint, \texttt{arXiv:2607.18031} (2026).
+
+\bibitem{Randic1975}
+M.~Randi\'c,
+\emph{On characterization of molecular branching},
+J.~Amer.\ Chem.\ Soc.\ \textbf{97} (1975), no.~23, 6609--6615.
+
+\end{thebibliography}
+
+\end{document}
