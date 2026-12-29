@@ -604,6 +604,26 @@ lemma lambda1_le_of_mulVec_le (hn : 0 < n) (hc : G.Connected)
       _ = c * (z i * w i) := by ring
   exact le_of_mul_le_mul_right (by linarith) hzw_pos
 
+/-- Perron eigen-equality characterization: if `w > 0` entrywise and `A *ᵥ w = c • w` entrywise,
+then `lambda1 G = c`. -/
+lemma lambda1_eq_of_mulVec_eq (hn : 0 < n) (hc : G.Connected)
+    (w : Fin n → ℝ) (hw : ∀ i, 0 < w i) (c : ℝ)
+    (hAw : ∀ i, (G.adjMatrix ℝ *ᵥ w) i = c * w i) :
+    lambda1 G = c := by
+  obtain ⟨z, hz_pos, _, hz_eig⟩ := exists_pos_eigenvector_lambda1 G hn hc
+  have hzw_pos : 0 < z ⬝ᵥ w :=
+    Finset.sum_pos (fun i _ => mul_pos (hz_pos i) (hw i)) ⟨⟨0, hn⟩, Finset.mem_univ _⟩
+  have h1 : lambda1 G * (z ⬝ᵥ w) = (G.adjMatrix ℝ *ᵥ z) ⬝ᵥ w := by
+    rw [hz_eig, smul_dotProduct, smul_eq_mul]
+  have h2 : (G.adjMatrix ℝ *ᵥ z) ⬝ᵥ w = z ⬝ᵥ (G.adjMatrix ℝ *ᵥ w) := by
+    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, SimpleGraph.transpose_adjMatrix,
+      dotProduct_comm]
+  have h3 : z ⬝ᵥ (G.adjMatrix ℝ *ᵥ w) = c * (z ⬝ᵥ w) := by
+    simp only [dotProduct, Finset.mul_sum, hAw]
+    refine Finset.sum_congr rfl fun i _ => by ring
+  have hmul : (lambda1 G - c) * (z ⬝ᵥ w) = 0 := by linarith
+  linarith [(mul_eq_zero.mp hmul).resolve_right (ne_of_gt hzw_pos)]
+
 end Spectral
 
 /-! ### Metric, Laplacian-Rank, and Lower-Triangular Adjacency-Rank Lemmas -/

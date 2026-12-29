@@ -1,6 +1,6 @@
 # Unconditional Formalization of Doubly Nonnegative Matrix Inequalities, Graph Square Energies, and Sharp Radial Phase Transitions in Spectral Graph Theory
 
-This repository contains the complete LaTeX manuscript, end-to-end **Lean 4 (`v4.37.1`) + Mathlib (`v4.37.1`)** formalization (`7,818` lines, `213` proved theorems/lemmas, `41` `#guard_msgs in #print axioms` audits, `0` `sorry`, `0` custom axioms, `0` `native_decide`), and standalone **Rust** computational & exact rational certificate verification suite for the paper:
+This repository contains the complete LaTeX manuscript, end-to-end **Lean 4 (`v4.37.1`) + Mathlib (`v4.37.1`)** formalization (`8,626` lines, `221` proved theorems/lemmas, `83` `#guard_msgs in #print axioms` audits covering every numbered theorem, proposition, corollary, and lemma in the paper, `0` `sorry`, `0` custom axioms, `0` `native_decide`), and standalone **Rust** computational & exact rational certificate verification suite for the paper:
 
 > **Unconditional Formalization of Doubly Nonnegative Matrix Inequalities, Graph Square Energies, and Sharp Radial Phase Transitions in Spectral Graph Theory**
 
@@ -31,21 +31,21 @@ Motivated by resistant spectral–metric conjectures from **Table 1 (*"Interesti
 | **Rank-4 Exclusion** | $\operatorname{rad}(G) \ge 3 \implies \operatorname{rk}(A(G)) \ge 5$ | Proved via $5 \times 5$ submatrix split | `five_le_rkA_of_three_le_rad` |
 | **Theorem B** | $G \not\cong K_n \implies R(G) - \lambda_2(G) \ge \max\!\left\{1,\; \frac{n-1}{2\lambda_1(G)}\right\} \ge \max\!\left\{1,\; \frac{n-1}{2\Delta(G)}\right\}$ | Proved unconditionally ($R(G) - \lambda_2(G) > 1$ for all $n \ge 2$) | `lambda2_add_one_lt_randic`, `randic_sub_lambda2_ge_div_lambda1_of_ne_top`, `randic_sub_lambda2_ge_div_maxDeg_of_ne_top` |
 | **Conjecture #4** | $\operatorname{rad}(G) \le 1 + \bigl(\sqrt{\operatorname{rk}(A(G))}\bigr)^{\lambda_2(G)}$ | **Proved**; equality $\iff \operatorname{rad}(G) = 2 \land \lambda_2(G) = 0$ | `table1_conj4`, `table1_conj4_eq_iff` |
-| **Conjectures #6–#9, #29, #37** | Unified corollaries of Theorem B | **Proved**: eq. `#6` $\iff K_2$, `#37` $\iff K_n$; strict ($<$) on `#7, #8, #9, #29` | `table1_conj6`, `table1_conj6_eq_iff`, `table1_conj7_strict`, `table1_conj8_strict`, `table1_conj9_strict`, `table1_conj29_strict`, `table1_conj37`, `table1_conj37_eq_iff` |
-| **Conjecture #38** | $\operatorname{rk}(L(G)) \le \lambda_1(G)^{2 + \operatorname{rad}(G)}$ | **True** for $\operatorname{rad}(G) \le 2$ (eq. $\iff K_2$); **Refuted & unboundedly false** on trees $T_r(k)$ for every $r \ge 3$ ($T_3(125)$, $n = 1{,}968{,}876$; $T_4(26)$, $n = 475{,}255$) | `table1_conj38_of_rad_le_two`, `table1_conj38_rad_le_two_eq_iff`, `table1_conj38_tree_counterexample_rad3`, `table1_conj38_counterexample_rad4`, `table1_conj38_refuted`, `table1_conj38_unbounded_for_all_rad_ge_three` |
-| **Conjecture #39** | $R(G) \le \lambda_1(G)^{1 + \operatorname{rad}(G)}$ | **True** for $\operatorname{rad}(G) = 1$ and **trees** with $\operatorname{rad}(T) = 2$; **Refuted & unboundedly false** at $\operatorname{rad}(G) = 2$ on $M'(2h)$ ($M'(98)$, $n = 9{,}703$) and on **trees** $T_r(k)$ for every $r \ge 3$ ($T_3(63)$, $n = 254{,}080$) | `table1_conj39_of_rad_eq_one`, `table1_conj39_of_tree_rad_two`, `table1_conj39_counterexample_rad2`, `table1_conj39_tree_counterexample_rad3`, `table1_conj39_refuted`, `table1_conj39_unbounded_rad_two`, `table1_conj39_trees_unbounded_for_all_rad_ge_three` |
+| **Conjectures #6–#9, #29, #37** | Unified corollaries of Theorem B | **Proved**: eq. `#6` $\iff K_2$, `#37` $\iff K_n$; strict ($<$) on `#7, #8, #9, #29` (incl. every $d_v = \Delta(G)$) | `table1_conj6_eq_iff`, `table1_conj7_strict`, `table1_conj8_strict`, `table1_conj9_strict`, `table1_conj29_of_degree_eq_maxDeg`, `table1_conj29_strict`, `table1_conj37_eq_iff` |
+| **Conjecture #38** | $\operatorname{rk}(L(G)) \le \lambda_1(G)^{2 + \operatorname{rad}(G)}$ | **True** for $\operatorname{rad}(G) \le 2$ (eq. $\iff K_2$); **Refuted & $\to +\infty$ across all $k \ge K$** on trees $T_r(k)$ for every $r \ge 3$ ($T_3(125)$, $n = 1{,}968{,}876$; $T_4(26)$, $\lambda_1 = \sqrt{78}$, $n = 475{,}255$) | `table1_conj38_of_rad_le_two`, `table1_conj38_rad_le_two_eq_iff`, `table1_conj38_tree_counterexample_rad3`, `lambda1_radialTree_4_26_eq`, `table1_conj38_counterexample_rad4`, `table1_conj38_tendsto_atTop_for_all_rad_ge_three` |
+| **Conjecture #39** | $R(G) \le \lambda_1(G)^{1 + \operatorname{rad}(G)}$ | **True** for $\operatorname{rad}(G) = 1$ (eq. $\iff K_2$) and **trees** with $\operatorname{rad}(T) = 2$; **Refuted & $\to +\infty$** across all $h \ge H$ at $\operatorname{rad}(G) = 2$ on $M'(2h)$ ($M'(98)$, $n = 9{,}703$) and across all $k \ge K$ on **trees** $T_r(k)$ for every $r \ge 3$ ($T_3(63)$, $n = 254{,}080$) | `table1_conj39_of_rad_eq_one`, `table1_conj39_rad_eq_one_eq_iff`, `table1_conj39_of_tree_rad_two`, `table1_conj39_counterexample_rad2`, `table1_conj39_tendsto_atTop_rad_two`, `table1_conj39_tree_counterexample_rad3`, `table1_conj39_trees_tendsto_atTop_for_all_rad_ge_three` |
 
-## Lean 4 Module Metrics (`7,818` lines total)
+## Lean 4 Module Metrics (`8,626` lines total)
 
 | File | Lines | Theorems / Lemmas | Contents |
 | :--- | ---: | ---: | :--- |
 | `lean/SpectralRandic.lean` | 8 | — | Top-level library import entry point |
-| `lean/SpectralRandic/Defs.lean` | 795 | 44 | Graph invariants (`SimpleGraph (Fin n)`), `eigenvalues₀`, Courant–Fischer, Perron–Frobenius, rank & metric lemmas |
-| `lean/SpectralRandic/DoublyNonnegative.lean` | 1,545 | 27 | Doubly nonnegative edge-root theorem (`Submodule.orthogonalProjection`) & $\min\{s^+, s^-\} \ge n - 1$ from scratch |
-| `lean/SpectralRandic/RandicGap.lean` | 1,115 | 37 | Nodal sign-count lemma, Theorem B, and unified corollaries `#6–#9, #29, #37` |
-| `lean/SpectralRandic/InducedPathInterlacing.lean` | 1,774 | 37 | Erdős–Saks–Sós, rank-4 exclusion at $\operatorname{rad} \ge 3$, Theorem A & attainment on $C_{2r}$ / $P_{2r-1}$, Conjecture `#4` |
-| `lean/SpectralRandic/RadialPhaseTransitions.lean` | 2,422 | 68 | Low-radius positive regimes, heap-indexed `radialTree r k`, `siblingMatchedRadial h`, $T_3(125)$, $T_4(26)$, $M'(98)$, $T_3(63)$ |
-| `lean/SpectralRandic/AxiomAudit.lean` | 159 | 41 audits | `#guard_msgs in #print axioms` audit certifying `[propext, Classical.choice, Quot.sound]` only |
+| `lean/SpectralRandic/Defs.lean` | 850 | 45 | Graph invariants (`SimpleGraph (Fin n)`), `eigenvalues₀`, Courant–Fischer, Perron eigen-equality & Collatz–Wielandt, rank & metric lemmas |
+| `lean/SpectralRandic/DoublyNonnegative.lean` | 1,597 | 27 | Doubly nonnegative edge-root theorem (`Submodule.orthogonalProjection`) & $\min\{s^+, s^-\} \ge n - 1$ from scratch |
+| `lean/SpectralRandic/RandicGap.lean` | 1,170 | 38 | Nodal sign-count lemma, Theorem B, and unified corollaries `#6–#9, #29, #37` |
+| `lean/SpectralRandic/InducedPathInterlacing.lean` | 1,888 | 37 | Erdős–Saks–Sós, rank-4 exclusion at $\operatorname{rad} \ge 3$, Theorem A & attainment on $C_{2r}$ / $P_{2r-1}$, Conjecture `#4` |
+| `lean/SpectralRandic/RadialPhaseTransitions.lean` | 2,818 | 74 | Low-radius positive regimes & equalities, `radialTree r k`, `siblingMatchedRadial h`, exact $\lambda_1(T_4(26)) = \sqrt{78}$, $T_3(125)$, $M'(98)$, $T_3(63)$, uniform $\to +\infty$ divergence theorems |
+| `lean/SpectralRandic/AxiomAudit.lean` | 295 | 83 audits | `#guard_msgs in #print axioms` audit on all numbered theorems, propositions, corollaries, and lemmas |
 
 ## Reproducing Formal & Computational Verification
 

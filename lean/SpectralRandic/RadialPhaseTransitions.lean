@@ -16,25 +16,29 @@ establishing complete sharp radius phase-transition dichotomies for both inequal
    - **True for all connected graphs with `rad(G) ≤ 2`** (`table1_conj38_of_rad_le_two`),
      with equality if and only if `n = 2` (`table1_conj38_rad_le_two_eq_iff`).
    - **Refuted by an explicit radial tree `T₄(26)` on `n = 475,255` vertices**
-     (`table1_conj38_refuted`, `table1_conj38_counterexample_rad4`), where `rad = 4`,
-     `λ₁ = √78`, `λ₁⁶ = 474,552 < 475,254 = rk(L)`, and **right at the critical boundary
-     `rad = 3` by `T₃(125)` on `n = 1,968,876` vertices** (`table1_conj38_tree_counterexample_rad3`),
-     where `λ₁ ≤ 181 / 10 = 18.1` and `λ₁⁵ ≤ 1,942,642.44901 < 1,968,875 = rk(L)`.
-   - **False and unboundedly violated by trees at EVERY fixed radius `r ≥ 3`**
-     (`table1_conj38_unbounded_for_all_rad_ge_three`).
+     (`table1_conj38_refuted`, `table1_conj38_counterexample_rad4`, `lambda1_radialTree_4_26_eq`),
+     where `rad = 4`, `λ₁ = √78`, `λ₁⁶ = 474,552 < 475,254 = rk(L)`, and **right at the critical
+     boundary `rad = 3` by `T₃(125)` on `n = 1,968,876` vertices**
+     (`table1_conj38_tree_counterexample_rad3`), where `λ₁ ≤ 181 / 10 = 18.1` and
+     `λ₁⁵ ≤ 1,942,642.44901 < 1,968,875 = rk(L)`.
+   - **False and diverging to `+∞` across all `k ≥ K` on trees at EVERY fixed radius `r ≥ 3`**
+     (`table1_conj38_tendsto_atTop_for_all_rad_ge_three`,
+     `table1_conj38_unbounded_for_all_rad_ge_three`).
 
 2. **Table 1 Conjecture #39** (`R(G) ≤ λ₁(G) ^ (1 + rad(G))`):
    - **True for all connected graphs with `rad(G) = 1`** (`table1_conj39_of_rad_eq_one`),
-     with equality if and only if `n = 2`.
+     with equality if and only if `n = 2` (`table1_conj39_rad_eq_one_eq_iff`).
    - **True for all trees with `rad(T) = 2`** (`table1_conj39_of_tree_rad_two`),
      explaining why acyclic searches at radius `2` can never find a counterexample.
    - **Refuted at `rad(G) = 2` by the sibling-matched radial graph `M'(98)` on `n = 9,703`
      vertices** (`table1_conj39_refuted`, `table1_conj39_counterexample_rad2`), where
      `λ₁ ≤ 72 / 5` (`λ₁³ ≤ 373248 / 125 = 2985.984 < 45619 / 15 ≈ 3041.267 < R`), and
-     unboundedly violated at `rad = 2` as branching grows (`table1_conj39_unbounded_rad_two`).
+     diverging to `+∞` across all `h ≥ H` (`table1_conj39_tendsto_atTop_rad_two`,
+     `table1_conj39_unbounded_rad_two`).
    - **Refuted even for trees at `rad(T) = 3` by `T₃(63)` on `n = 254,080` vertices**
-     (`table1_conj39_tree_counterexample_rad3`) and unboundedly violated by trees at every
-     fixed radius `r ≥ 3` (`table1_conj39_trees_unbounded_for_all_rad_ge_three`).
+     (`table1_conj39_tree_counterexample_rad3`) and diverging to `+∞` across all `k ≥ K` on
+     trees at every fixed radius `r ≥ 3` (`table1_conj39_trees_tendsto_atTop_for_all_rad_ge_three`,
+     `table1_conj39_trees_unbounded_for_all_rad_ge_three`).
 -/
 
 open Matrix Finset SimpleGraph
@@ -357,6 +361,34 @@ theorem table1_conj39_of_rad_eq_one (h2 : 2 ≤ n) (hc : G.Connected) (hrad1 : r
   have hn_ge2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast h2
   change randic G ≤ (lambda1 G) ^ 2
   linarith
+
+/-- Equality characterization for Conjecture #39 in the valid regime `rad(G) = 1`:
+`R(G) = λ₁(G) ^ (1 + rad(G)) ↔ n = 2`. -/
+theorem table1_conj39_rad_eq_one_eq_iff (h2 : 2 ≤ n) (hc : G.Connected) (hrad1 : rad G = 1) :
+    randic G = (lambda1 G) ^ (1 + rad G) ↔ n = 2 := by
+  constructor
+  · intro heq
+    rw [hrad1] at heq
+    obtain ⟨c, hce⟩ := exists_center G (by omega)
+    have hdc := center_degree_eq_of_ecc_eq_one G h2 hc (hce.trans hrad1)
+    have hl1_sq : (n : ℝ) - 1 ≤ (lambda1 G) ^ 2 := by
+      have h := degree_le_lambda1_sq G (by omega) hc c
+      rw [hdc, Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one] at h
+      exact h
+    have hR_le : randic G ≤ (n : ℝ) / 2 := randic_le_half_n G h2 hc
+    change randic G = (lambda1 G) ^ 2 at heq
+    have hn_le2 : (n : ℝ) ≤ 2 := by linarith
+    have hn_nat_le2 : n ≤ 2 := by exact_mod_cast hn_le2
+    omega
+  · intro hn2
+    subst hn2
+    have htop : G = ⊤ := by
+      by_contra hne
+      have := three_le_of_connected_ne_top G (by omega) hc hne
+      omega
+    subst htop
+    rw [hrad1, randic_top (by omega), lambda1_top (by omega)]
+    norm_num
 
 omit [DecidableRel G.Adj] in
 /-- Along any edge `x ~ y` of a tree `G`, the distance from any root `c` changes by exactly `±1`. -/
@@ -1402,9 +1434,102 @@ lemma randic_radialTree_ge_leaves {r k : ℕ} (hr1 : 1 ≤ r) (hk : 1 ≤ k) :
 
 /-! ### Explicit Counterexamples and Asymptotic Refutations on `radialTree r k` -/
 
+/-- **Exact Closed-Form Spectral Radius of `T₄(26)`**:
+`λ₁(T₄(26)) = √78`, certified via exact Perron eigen-equality `A(T₄(26)) w = √78 w`
+on the positive layer-weight profile `(676, 26 √78, 52, √78, 1)`. -/
+theorem lambda1_radialTree_4_26_eq :
+    lambda1 (radialTree 4 26) = Real.sqrt 78 := by
+  let G := radialTree 4 26
+  have htree : G.IsTree := isTree_radialTree 4 26 (by decide)
+  let c : ℝ := Real.sqrt 78
+  have hc_pos : 0 < c := Real.sqrt_pos.mpr (by norm_num)
+  have hc_sq : c ^ 2 = 78 := Real.sq_sqrt (by norm_num)
+  let prof : ℕ → ℝ := fun x =>
+    if x = 0 then 676 else if x = 1 then 26 * c else if x = 2 then 52 else if x = 3 then c else 1
+  let w : Fin (radialTreeOrder 4 26) → ℝ := fun v => prof (layerOf 26 4 v.val)
+  have hw_pos : ∀ v, 0 < w v := by
+    intro v
+    dsimp only [w, prof]
+    split_ifs <;> linarith [hc_pos]
+  have hn_pos : 0 < radialTreeOrder 4 26 :=
+    lt_of_lt_of_le zero_lt_one (radialTreeOrder_pos 4 26)
+  refine lambda1_eq_of_mulVec_eq G hn_pos htree.connected w hw_pos c fun u => ?_
+  rw [SimpleGraph.adjMatrix_mulVec_apply]
+  by_cases hu0 : u.val = 0
+  · have hueq : u = ⟨0, by simp [radialTreeOrder]⟩ := Fin.ext hu0
+    rw [hueq, neighborFinset_radialTree_root 3 26 (by decide)]
+    have hch : ∀ v ∈ childrenFinset 3 26 (by decide) ⟨0, by simp [radialTreeOrder]⟩
+        (by dsimp; linarith [radialTreeOrder_pos 3 26]),
+        w v = 26 * c := by
+      intro v hv
+      obtain ⟨hv_pos, hdiv⟩ := (mem_childrenFinset_iff (by decide) _ v _).mp hv
+      have hlay1 : layerOf 26 4 v.val = 1 := by
+        have hlay0 : layerOf 26 4 0 = 0 := rfl
+        rw [layerOf_parent (by decide) hv_pos v.isLt, hdiv, hlay0]
+      simp [w, prof, hlay1]
+    rw [Finset.sum_congr rfl hch, Finset.sum_const, card_childrenFinset, nsmul_eq_mul]
+    have hw0 : w ⟨0, by simp [radialTreeOrder]⟩ = 676 := by
+      have hlay0 : layerOf 26 4 0 = 0 := rfl
+      simp [w, prof, hlay0]
+    rw [hw0]
+    push_cast
+    ring
+  · by_cases hu_int : u.val < radialTreeOrder 3 26
+    · have hu_pos : 0 < u.val := by omega
+      let d := layerOf 26 4 u.val
+      have hd_pos : 1 ≤ d := by
+        by_contra h0
+        have hd0 : d = 0 := by omega
+        exact hu0 ((layerOf_eq_zero_iff 4 u.val u.isLt).mp hd0)
+      have hd_le3 : d ≤ 3 := (layerOf_lt_iff (by decide) 3 u.val u.isLt).mpr hu_int
+      rw [neighborFinset_radialTree_internal 3 26 (by decide) u hu_pos hu_int,
+        Finset.sum_insert (parent_notMem_childrenFinset 3 26 (by decide) u hu_pos hu_int)]
+      let par : Fin (radialTreeOrder 4 26) :=
+        ⟨(u.val - 1) / 26, lt_trans (parent_lt_prev (by decide) hu_pos u.isLt)
+          (by simp [radialTreeOrder])⟩
+      have hpar_lay : layerOf 26 4 par.val = d - 1 := by
+        have hlay := layerOf_parent (by decide) hu_pos u.isLt
+        change d = layerOf 26 4 ((u.val - 1) / 26) + 1 at hlay
+        dsimp [par]
+        omega
+      have hch : ∀ v ∈ childrenFinset 3 26 (by decide) u hu_int,
+          w v = prof (d + 1) := by
+        intro v hv
+        obtain ⟨hv_pos, hdiv⟩ := (mem_childrenFinset_iff (by decide) u v hu_int).mp hv
+        have hv_lay : layerOf 26 4 v.val = d + 1 := by
+          rw [layerOf_parent (by decide) hv_pos v.isLt, hdiv]
+        simp [w, hv_lay]
+      change w par + ∑ x ∈ childrenFinset 3 26 (by decide) u hu_int, w x = c * w u
+      rw [Finset.sum_congr rfl hch, Finset.sum_const, card_childrenFinset, nsmul_eq_mul]
+      have hw_par : w par = prof (d - 1) := by simp [w, hpar_lay]
+      have hwu : w u = prof d := rfl
+      rw [hw_par, hwu]
+      rcases (by omega : d = 1 ∨ d = 2 ∨ d = 3) with hd | hd | hd
+      · rw [hd]; simp only [prof]; norm_num
+        have h78 : c * (26 * c) = 26 * c ^ 2 := by ring
+        linarith
+      · rw [hd]; simp only [prof]; norm_num; ring
+      · rw [hd]; simp only [prof]; norm_num; linarith
+    · have hu_leaf : radialTreeOrder 3 26 ≤ u.val := by omega
+      have hu_pos : 0 < u.val := lt_of_lt_of_le (radialTreeOrder_pos 3 26) hu_leaf
+      have hd4 : layerOf 26 4 u.val = 4 := (layerOf_eq_max_iff (by decide) u.isLt).mpr hu_leaf
+      rw [neighborFinset_radialTree_leaf 3 26 (by decide) u hu_leaf, Finset.sum_singleton]
+      let par : Fin (radialTreeOrder 4 26) :=
+        ⟨(u.val - 1) / 26, lt_trans (parent_lt_prev (by decide) hu_pos u.isLt)
+          (by simp [radialTreeOrder])⟩
+      have hpar_lay : layerOf 26 4 par.val = 3 := by
+        have hlay := layerOf_parent (by decide) hu_pos u.isLt
+        dsimp [par]
+        omega
+      have hw_par : w par = c := by simp [w, prof, hpar_lay]
+      have hwu : w u = 1 := by simp [w, prof, hd4]
+      change w par = c * w u
+      rw [hw_par, hwu]
+      ring
+
 /-- **Concrete Counterexample to Table 1 Conjecture #38 (`T₄(26)` on `475,255` vertices)**:
-`radialTree 4 26` is a connected tree with `rad = 4`, `λ₁ ≤ √78`, and
-`rk(L) = 475,254 > 474,552 ≥ λ₁ ^ (2 + rad)`. -/
+`radialTree 4 26` is a connected tree with `rad = 4`, `λ₁ = √78`, and
+`rk(L) = 475,254 > 474,552 = λ₁ ^ (2 + rad)`. -/
 theorem table1_conj38_counterexample_rad4 :
     let G := radialTree 4 26
     2 ≤ radialTreeOrder 4 26 ∧
@@ -1416,96 +1541,12 @@ theorem table1_conj38_counterexample_rad4 :
   have htree : G.IsTree := isTree_radialTree 4 26 (by decide)
   have hrad : rad G = 4 := rad_radialTree (by decide) (by decide)
   refine ⟨h2, htree, hrad, ?_⟩
-  -- Exact Perron vector `w` by depth `0..4`: `[676, 26 * √78, 52, √78, 1]` with eigenvalue `√78`
-  have hex_c : ∃ c : ℝ, 0 < c ∧ c ^ 2 = 78 :=
-    ⟨Real.sqrt 78, Real.sqrt_pos.mpr (by norm_num), Real.sq_sqrt (by norm_num)⟩
-  obtain ⟨c, hc_pos, hc_sq⟩ := hex_c
-  let prof : ℕ → ℝ := fun x =>
-    if x = 0 then 676 else if x = 1 then 26 * c else if x = 2 then 52 else if x = 3 then c else 1
-  let w : Fin (radialTreeOrder 4 26) → ℝ := fun v => prof (layerOf 26 4 v.val)
-  have hw_pos : ∀ v, 0 < w v := by
-    intro v
-    dsimp only [w, prof]
-    split_ifs <;> linarith [hc_pos]
-  have hl1_le : lambda1 G ≤ c := by
-    refine lambda1_le_of_mulVec_le G (by omega) htree.connected w hw_pos c fun u => ?_
-    rw [SimpleGraph.adjMatrix_mulVec_apply]
-    by_cases hu0 : u.val = 0
-    · have hueq : u = ⟨0, by simp [radialTreeOrder]⟩ := Fin.ext hu0
-      rw [hueq, neighborFinset_radialTree_root 3 26 (by decide)]
-      have hch : ∀ v ∈ childrenFinset 3 26 (by decide) ⟨0, by simp [radialTreeOrder]⟩
-          (by dsimp; linarith [radialTreeOrder_pos 3 26]),
-          w v = 26 * c := by
-        intro v hv
-        obtain ⟨hv_pos, hdiv⟩ := (mem_childrenFinset_iff (by decide) _ v _).mp hv
-        have hlay1 : layerOf 26 4 v.val = 1 := by
-          have hlay0 : layerOf 26 4 0 = 0 := rfl
-          rw [layerOf_parent (by decide) hv_pos v.isLt, hdiv, hlay0]
-        simp [w, prof, hlay1]
-      rw [Finset.sum_congr rfl hch, Finset.sum_const, card_childrenFinset, nsmul_eq_mul]
-      have hw0 : w ⟨0, by simp [radialTreeOrder]⟩ = 676 := by
-        have hlay0 : layerOf 26 4 0 = 0 := rfl
-        simp [w, prof, hlay0]
-      rw [hw0]
-      push_cast
-      linarith
-    · by_cases hu_int : u.val < radialTreeOrder 3 26
-      · have hu_pos : 0 < u.val := by omega
-        let d := layerOf 26 4 u.val
-        have hd_pos : 1 ≤ d := by
-          by_contra h0
-          have hd0 : d = 0 := by omega
-          exact hu0 ((layerOf_eq_zero_iff 4 u.val u.isLt).mp hd0)
-        have hd_le3 : d ≤ 3 := (layerOf_lt_iff (by decide) 3 u.val u.isLt).mpr hu_int
-        rw [neighborFinset_radialTree_internal 3 26 (by decide) u hu_pos hu_int,
-          Finset.sum_insert (parent_notMem_childrenFinset 3 26 (by decide) u hu_pos hu_int)]
-        let par : Fin (radialTreeOrder 4 26) :=
-          ⟨(u.val - 1) / 26, lt_trans (parent_lt_prev (by decide) hu_pos u.isLt)
-            (by simp [radialTreeOrder])⟩
-        have hpar_lay : layerOf 26 4 par.val = d - 1 := by
-          have hlay := layerOf_parent (by decide) hu_pos u.isLt
-          change d = layerOf 26 4 ((u.val - 1) / 26) + 1 at hlay
-          dsimp [par]
-          omega
-        have hch : ∀ v ∈ childrenFinset 3 26 (by decide) u hu_int,
-            w v = prof (d + 1) := by
-          intro v hv
-          obtain ⟨hv_pos, hdiv⟩ := (mem_childrenFinset_iff (by decide) u v hu_int).mp hv
-          have hv_lay : layerOf 26 4 v.val = d + 1 := by
-            rw [layerOf_parent (by decide) hv_pos v.isLt, hdiv]
-          simp [w, hv_lay]
-        change w par + ∑ x ∈ childrenFinset 3 26 (by decide) u hu_int, w x ≤ c * w u
-        rw [Finset.sum_congr rfl hch, Finset.sum_const, card_childrenFinset, nsmul_eq_mul]
-        have hw_par : w par = prof (d - 1) := by simp [w, hpar_lay]
-        have hwu : w u = prof d := rfl
-        rw [hw_par, hwu]
-        rcases (by omega : d = 1 ∨ d = 2 ∨ d = 3) with hd | hd | hd
-        · rw [hd]; simp only [prof]; norm_num
-          have h78 : c * (26 * c) = 26 * c ^ 2 := by ring
-          linarith
-        · rw [hd]; simp only [prof]; norm_num; linarith
-        · rw [hd]; simp only [prof]; norm_num; linarith
-      · have hu_leaf : radialTreeOrder 3 26 ≤ u.val := by omega
-        have hu_pos : 0 < u.val := lt_of_lt_of_le (radialTreeOrder_pos 3 26) hu_leaf
-        have hd4 : layerOf 26 4 u.val = 4 := (layerOf_eq_max_iff (by decide) u.isLt).mpr hu_leaf
-        rw [neighborFinset_radialTree_leaf 3 26 (by decide) u hu_leaf, Finset.sum_singleton]
-        let par : Fin (radialTreeOrder 4 26) :=
-          ⟨(u.val - 1) / 26, lt_trans (parent_lt_prev (by decide) hu_pos u.isLt)
-            (by simp [radialTreeOrder])⟩
-        have hpar_lay : layerOf 26 4 par.val = 3 := by
-          have hlay := layerOf_parent (by decide) hu_pos u.isLt
-          dsimp [par]
-          omega
-        have hw_par : w par = c := by simp [w, prof, hpar_lay]
-        have hwu : w u = 1 := by simp [w, prof, hd4]
-        change w par ≤ c * w u
-        rw [hw_par, hwu]
-        linarith
-  have hl1_nn : 0 ≤ lambda1 G := le_of_lt (lambda1_pos G h2 htree.connected)
-  have hpow_le : (lambda1 G) ^ 6 ≤ 474552 := by
-    calc (lambda1 G) ^ 6 ≤ c ^ 6 := pow_le_pow_left₀ hl1_nn hl1_le 6
-      _ = (c ^ 2) ^ 3 := by ring
-      _ = 474552 := by rw [hc_sq]; norm_num
+  have hpow_eq : (lambda1 G) ^ 6 = 474552 := by
+    change (lambda1 (radialTree 4 26)) ^ 6 = 474552
+    rw [lambda1_radialTree_4_26_eq]
+    calc (Real.sqrt 78) ^ 6 = ((Real.sqrt 78) ^ 2) ^ 3 := by ring
+      _ = 78 ^ 3 := by rw [Real.sq_sqrt (by norm_num)]
+      _ = 474552 := by norm_num
   have hrkLap_val : (rkLap G : ℝ) = 475254 := by
     rw [rkLap_eq_sub_one G htree.connected]
     have hN : radialTreeOrder 4 26 = 475255 := by norm_num [radialTreeOrder]
@@ -1887,6 +1928,137 @@ theorem table1_conj39_trees_unbounded_for_all_rad_ge_three {r : ℕ} (hr3 : 3 �
   have h4_pos : 0 < (4 : ℝ) ^ (1 + (r' + 1)) := by positivity
   nlinarith
 
+/-- **Uniform Large-Branching Divergence of Conjecture #38 at Every Fixed Radius `r ≥ 3`**:
+For every `r ≥ 3` and every `M : ℝ`, there exists `K ≥ 2` such that for ALL `k ≥ K`,
+`radialTree r k` is a tree of radius `r` satisfying
+`rk(L(T_r(k))) - λ₁(T_r(k)) ^ (2 + rad(T_r(k))) > M`. -/
+theorem table1_conj38_tendsto_atTop_for_all_rad_ge_three {r : ℕ} (hr3 : 3 ≤ r) (M : ℝ) :
+    ∃ K : ℕ, 2 ≤ K ∧ ∀ k ≥ K,
+      (radialTree r k).IsTree ∧
+      rad (radialTree r k) = r ∧
+      (rkLap (radialTree r k) : ℝ) -
+        (lambda1 (radialTree r k)) ^ (2 + rad (radialTree r k)) > M := by
+  let B : ℝ := |M| + (2 : ℝ) ^ (2 + r) + 2
+  have hB_pos : 0 < B := by positivity
+  obtain ⟨K₀, hK₀⟩ := exists_nat_gt (B ^ 2)
+  refine ⟨K₀ + 2, by omega, fun k hk => ?_⟩
+  have hk2 : 2 ≤ k := by omega
+  have hk1 : 1 ≤ k := by omega
+  obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+  let G := radialTree (r' + 1) k
+  have h2 : 2 ≤ radialTreeOrder (r' + 1) k := two_le_radialTreeOrder (by omega) hk1
+  have htree : G.IsTree := isTree_radialTree (r' + 1) k hk1
+  have hrad : rad G = r' + 1 := rad_radialTree (by omega) hk2
+  refine ⟨htree, hrad, ?_⟩
+  let u : ℝ := Real.sqrt (k : ℝ)
+  have hu_sq : u ^ 2 = (k : ℝ) := Real.sq_sqrt (by positivity)
+  have hu_ge1 : (1 : ℝ) ≤ u := by
+    rw [← Real.sqrt_one]
+    exact Real.sqrt_le_sqrt (by exact_mod_cast hk1)
+  have hu_gt_B : B < u := by
+    have hk_gt : B ^ 2 < (k : ℝ) := by
+      have : (K₀ : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : K₀ < k)
+      linarith
+    rw [← hu_sq] at hk_gt
+    nlinarith [Real.sqrt_nonneg (k : ℝ)]
+  have hl1_le : lambda1 G ≤ 2 * u := lambda1_radialTree_le_two_sqrt r' k hk1
+  have hl1_nn : 0 ≤ lambda1 G := le_of_lt (lambda1_pos G h2 htree.connected)
+  have hpow_le : (lambda1 G) ^ (2 + (r' + 1)) ≤
+      ((2 : ℝ) ^ (2 + (r' + 1))) * u ^ (2 + (r' + 1)) := by
+    calc (lambda1 G) ^ (2 + (r' + 1))
+        ≤ (2 * u) ^ (2 + (r' + 1)) := pow_le_pow_left₀ hl1_nn hl1_le _
+      _ = ((2 : ℝ) ^ (2 + (r' + 1))) * u ^ (2 + (r' + 1)) := mul_pow _ _ _
+  have hrkLap_ge : u ^ (2 * (r' + 1)) ≤ (rkLap G : ℝ) := by
+    rw [rkLap_eq_sub_one G htree.connected]
+    have hord := pow_add_one_le_radialTreeOrder r' k
+    have hnat : k ^ (r' + 1) ≤ radialTreeOrder (r' + 1) k - 1 := by omega
+    have hreal : ((k : ℝ)) ^ (r' + 1) ≤ (radialTreeOrder (r' + 1) k - 1 : ℕ) := by
+      exact_mod_cast hnat
+    rwa [← hu_sq, ← pow_mul] at hreal
+  have hexp_ge : (2 + (r' + 1)) + 1 ≤ 2 * (r' + 1) := by omega
+  have hu_pow_ge : u ^ (2 + (r' + 1)) * u ≤ u ^ (2 * (r' + 1)) := by
+    simpa [pow_succ] using pow_le_pow_right₀ hu_ge1 hexp_ge
+  have hu_pow_ge1 : (1 : ℝ) ≤ u ^ (2 + (r' + 1)) := one_le_pow₀ hu_ge1
+  have hM_le : M ≤ |M| := le_abs_self M
+  have hM_nn : 0 ≤ |M| := abs_nonneg M
+  have h2_pos : 0 < (2 : ℝ) ^ (2 + (r' + 1)) := by positivity
+  rw [hrad]
+  dsimp [B] at hu_gt_B
+  nlinarith
+
+/-- **Uniform Large-Branching Tree Divergence of Conjecture #39 at Every Fixed Radius `r ≥ 3`**:
+For every `r ≥ 3` and every `M : ℝ`, there exists `K ≥ 2` such that for ALL `k ≥ K`,
+`radialTree r k` is a tree of radius `r` satisfying
+`R(T_r(k)) - λ₁(T_r(k)) ^ (1 + rad(T_r(k))) > M`. -/
+theorem table1_conj39_trees_tendsto_atTop_for_all_rad_ge_three {r : ℕ} (hr3 : 3 ≤ r) (M : ℝ) :
+    ∃ K : ℕ, 2 ≤ K ∧ ∀ k ≥ K,
+      (radialTree r k).IsTree ∧
+      rad (radialTree r k) = r ∧
+      randic (radialTree r k) -
+        (lambda1 (radialTree r k)) ^ (1 + rad (radialTree r k)) > M := by
+  let B : ℝ := 2 * |M| + 2 * (2 : ℝ) ^ (1 + r) + 4
+  have hB_pos : 0 < B := by positivity
+  obtain ⟨K₀, hK₀⟩ := exists_nat_gt (B ^ 2)
+  refine ⟨K₀ + 2, by omega, fun k hk => ?_⟩
+  have hk2 : 2 ≤ k := by omega
+  have hk1 : 1 ≤ k := by omega
+  obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+  let G := radialTree (r' + 1) k
+  have h2 : 2 ≤ radialTreeOrder (r' + 1) k := two_le_radialTreeOrder (by omega) hk1
+  have htree : G.IsTree := isTree_radialTree (r' + 1) k hk1
+  have hrad : rad G = r' + 1 := rad_radialTree (by omega) hk2
+  refine ⟨htree, hrad, ?_⟩
+  let u : ℝ := Real.sqrt (k : ℝ)
+  have hu_pos : 0 < u := Real.sqrt_pos.mpr (by exact_mod_cast (by omega : 0 < k))
+  have hu_sq : u ^ 2 = (k : ℝ) := Real.sq_sqrt (by positivity)
+  have hu_ge1 : (1 : ℝ) ≤ u := by
+    rw [← Real.sqrt_one]
+    exact Real.sqrt_le_sqrt (by exact_mod_cast hk1)
+  have hu_gt_B : B < u := by
+    have hk_gt : B ^ 2 < (k : ℝ) := by
+      have : (K₀ : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : K₀ < k)
+      linarith
+    rw [← hu_sq] at hk_gt
+    nlinarith [le_of_lt hu_pos]
+  have hl1_le : lambda1 G ≤ 2 * u := lambda1_radialTree_le_two_sqrt r' k hk1
+  have hl1_nn : 0 ≤ lambda1 G := le_of_lt (lambda1_pos G h2 htree.connected)
+  have hpow_le : (lambda1 G) ^ (1 + (r' + 1)) ≤
+      ((2 : ℝ) ^ (1 + (r' + 1))) * u ^ (1 + (r' + 1)) := by
+    calc (lambda1 G) ^ (1 + (r' + 1))
+        ≤ (2 * u) ^ (1 + (r' + 1)) := pow_le_pow_left₀ hl1_nn hl1_le _
+      _ = ((2 : ℝ) ^ (1 + (r' + 1))) * u ^ (1 + (r' + 1)) := mul_pow _ _ _
+  have hsqrt_k1 : Real.sqrt ((k : ℝ) + 1) ≤ 2 * u := by
+    have hk1_real : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
+    have hsq_le : (k : ℝ) + 1 ≤ (2 * u) ^ 2 := by nlinarith [hu_sq]
+    rw [← Real.sqrt_sq (by positivity : 0 ≤ 2 * u)]
+    exact Real.sqrt_le_sqrt hsq_le
+  have hR_ge : (1 / 2 : ℝ) * u ^ (2 * (r' + 1) - 1) ≤ randic G := by
+    have hleaf := randic_radialTree_ge_leaves (r := r') (k := k) (by omega) hk1
+    have hsqrt_pos : 0 < Real.sqrt ((k : ℝ) + 1) := Real.sqrt_pos.mpr (by positivity)
+    have hdiv_ge : ((k : ℝ) ^ (r' + 1)) / (2 * u) ≤
+        ((k : ℝ) ^ (r' + 1)) / Real.sqrt ((k : ℝ) + 1) :=
+      div_le_div_of_nonneg_left (by positivity) hsqrt_pos hsqrt_k1
+    have hsimp : ((k : ℝ) ^ (r' + 1)) / (2 * u) =
+        (1 / 2 : ℝ) * u ^ (2 * (r' + 1) - 1) := by
+      rw [← hu_sq, ← pow_mul]
+      have hu_split : u ^ (2 * (r' + 1)) = u ^ (2 * (r' + 1) - 1) * u := by
+        have hexp_eq : 2 * (r' + 1) = (2 * (r' + 1) - 1) + 1 := by omega
+        conv_lhs => rw [hexp_eq, pow_succ]
+      rw [hu_split]
+      field_simp [ne_of_gt hu_pos]
+    rw [← hsimp]
+    exact hdiv_ge.trans hleaf
+  have hexp_ge : (1 + (r' + 1)) + 1 ≤ 2 * (r' + 1) - 1 := by omega
+  have hu_pow_ge : u ^ (1 + (r' + 1)) * u ≤ u ^ (2 * (r' + 1) - 1) := by
+    simpa [pow_succ] using pow_le_pow_right₀ hu_ge1 hexp_ge
+  have hu_pow_ge1 : (1 : ℝ) ≤ u ^ (1 + (r' + 1)) := one_le_pow₀ hu_ge1
+  have hM_le : M ≤ |M| := le_abs_self M
+  have hM_nn : 0 ≤ |M| := abs_nonneg M
+  have h2_pos : 0 < (2 : ℝ) ^ (1 + (r' + 1)) := by positivity
+  rw [hrad]
+  dsimp [B] at hu_gt_B
+  nlinarith
+
 end RadialTree
 
 /-! ### Part 3: Radius-2 Sibling-Matched Radial Family `siblingMatchedRadial h` Refuting Conjecture #39 -/
@@ -2183,6 +2355,13 @@ lemma mate_notMem_radialTree_neighborFinset (h : ℕ) (hh : 1 ≤ h)
     rwa [hS1] at h1
   have hmate_ge := hp.1
   omega
+
+lemma degree_siblingMatchedRadial_root (h : ℕ) (hh : 1 ≤ h) :
+    (siblingMatchedRadial h).degree ⟨0, by simp [radialTreeOrder]⟩ = 2 * h := by
+  rw [← SimpleGraph.card_neighborFinset_eq_degree,
+    neighborFinset_siblingMatchedRadial_root h hh,
+    SimpleGraph.card_neighborFinset_eq_degree]
+  exact degree_radialTree_root 1 (2 * h) (by omega)
 
 lemma degree_siblingMatchedRadial_layer1 (h : ℕ) (hh : 1 ≤ h)
     (u : Fin (radialTreeOrder 2 (2 * h))) (hu_pos : 0 < u.val) (hu_l1 : u.val < 1 + 2 * h) :
@@ -2566,6 +2745,73 @@ theorem table1_conj39_unbounded_rad_two (M : ℝ) :
   rw [hrad]
   change (lambda1 (siblingMatchedRadial h)) ^ 3 + M < randic (siblingMatchedRadial h)
   exact lt_of_le_of_lt (add_le_add hpow_le le_rfl) (lt_of_lt_of_le hnum_lt hR_ge)
+
+/-- **Uniform Large-Branching Divergence of Conjecture #39 at Fixed Radius `rad(G) = 2`**:
+As `h → ∞`, `R(M'(2h)) - λ₁(M'(2h)) ^ (1 + rad(M'(2h))) → +∞` across ALL `h ≥ H`. -/
+theorem table1_conj39_tendsto_atTop_rad_two (M : ℝ) :
+    ∃ H : ℕ, 1 ≤ H ∧ ∀ h ≥ H,
+      randic (siblingMatchedRadial h) -
+        (lambda1 (siblingMatchedRadial h)) ^ (1 + rad (siblingMatchedRadial h)) > M := by
+  let B : ℝ := |M| + 130
+  have hB_pos : 0 < B := by positivity
+  obtain ⟨H₀, hH₀⟩ := exists_nat_gt (B ^ 2)
+  refine ⟨H₀ + 1, by omega, fun h hh => ?_⟩
+  have hh1 : 1 ≤ h := by omega
+  have h2 : 2 ≤ radialTreeOrder 2 (2 * h) := two_le_radialTreeOrder (by decide) (by omega)
+  have hc : (siblingMatchedRadial h).Connected := connected_siblingMatchedRadial h hh1
+  have hrad : rad (siblingMatchedRadial h) = 2 := rad_siblingMatchedRadial h hh1
+  let u : ℝ := Real.sqrt (h : ℝ)
+  let s : ℝ := Real.sqrt (2 * (h : ℝ))
+  have hh_pos : 0 < (h : ℝ) := by exact_mod_cast (by omega : 0 < h)
+  have hu_pos : 0 < u := Real.sqrt_pos.mpr hh_pos
+  have hs_pos : 0 < s := Real.sqrt_pos.mpr (by linarith)
+  have hu_sq : u ^ 2 = (h : ℝ) := Real.sq_sqrt (le_of_lt hh_pos)
+  have hs_sq : s ^ 2 = 2 * (h : ℝ) := Real.sq_sqrt (by linarith)
+  have hu_ge1 : (1 : ℝ) ≤ u := by
+    rw [← Real.sqrt_one]
+    exact Real.sqrt_le_sqrt (by exact_mod_cast hh1)
+  have hu_gt_B : B < u := by
+    have hh_gt : B ^ 2 < (h : ℝ) := by
+      have : (H₀ : ℝ) < (h : ℝ) := by exact_mod_cast (by omega : H₀ < h)
+      linarith
+    rw [← hu_sq] at hh_gt
+    nlinarith [le_of_lt hu_pos]
+  have hs_le_2u : s ≤ 2 * u := by
+    have hsq_le : 2 * (h : ℝ) ≤ (2 * u) ^ 2 := by nlinarith [hu_sq]
+    rw [← Real.sqrt_sq (by positivity : 0 ≤ 2 * u)]
+    exact Real.sqrt_le_sqrt hsq_le
+  have hl1_le : lambda1 (siblingMatchedRadial h) ≤ 5 * u := by
+    have hq0 : (2 * (h : ℝ)) * s ≤ (2 * s + 1) * (2 * (h : ℝ)) := by
+      nlinarith [le_of_lt hs_pos]
+    have hq1 : 2 * (h : ℝ) + (2 * (h : ℝ)) * 1 ≤ (2 * s + 1) * s := by
+      nlinarith [hs_sq, le_of_lt hs_pos]
+    have hq2 : s + 1 ≤ (2 * s + 1) * 1 := by linarith
+    have hq := lambda1_siblingMatchedRadial_le_of_quotient h hh1
+      (2 * (h : ℝ)) s 1 (2 * s + 1)
+      (by linarith) hs_pos (by norm_num) hq0 hq1 hq2
+    exact hq.trans (by linarith)
+  have hl1_nn : 0 ≤ lambda1 (siblingMatchedRadial h) :=
+    le_of_lt (lambda1_pos (siblingMatchedRadial h) h2 hc)
+  have hpow_le : (lambda1 (siblingMatchedRadial h)) ^ 3 ≤ 125 * u ^ 3 := by
+    calc (lambda1 (siblingMatchedRadial h)) ^ 3
+        ≤ (5 * u) ^ 3 := pow_le_pow_left₀ hl1_nn hl1_le 3
+      _ = 125 * u ^ 3 := by ring
+  have hR_ge : u ^ 4 ≤ randic (siblingMatchedRadial h) := by
+    have hge := randic_siblingMatchedRadial_ge h hh1
+    have hpos_term : 0 ≤ ((2 * (h : ℝ)) ^ 2) / Real.sqrt (2 * (2 * (h : ℝ) + 1)) := by positivity
+    have hh_sq : (h : ℝ) ^ 2 = u ^ 4 := by rw [← hu_sq]; ring
+    linarith
+  have hu3_ge1 : (1 : ℝ) ≤ u ^ 3 := one_le_pow₀ hu_ge1
+  have hM_le : M ≤ |M| := le_abs_self M
+  have hM_nn : 0 ≤ |M| := abs_nonneg M
+  rw [hrad]
+  dsimp [B] at hu_gt_B
+  change randic (siblingMatchedRadial h) - (lambda1 (siblingMatchedRadial h)) ^ 3 > M
+  have hdiff : 125 * u ^ 3 + M < u ^ 4 := by
+    have hid : u ^ 4 - 125 * u ^ 3 - (u - 125) = (u - 125) * (u ^ 3 - 1) := by ring
+    have hprod_nn : 0 ≤ (u - 125) * (u ^ 3 - 1) := mul_nonneg (by linarith) (by linarith)
+    linarith
+  linarith
 
 end SiblingMatchedRadial
 

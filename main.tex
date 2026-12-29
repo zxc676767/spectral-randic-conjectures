@@ -4,9 +4,11 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{enumitem}
+\usepackage{microtype}
 \usepackage{xcolor}
 \usepackage[margin=1in]{geometry}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\emergencystretch=2.5em
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -38,7 +40,7 @@
 \begin{document}
 
 \begin{abstract}
-Let $G$ be a finite simple connected graph on $n \ge 2$ vertices with adjacency eigenvalues $\lambda_1(G) \ge \lambda_2(G) \ge \dots \ge \lambda_n(G)$, adjacency matrix $A(G)$, combinatorial Laplacian $L(G)$, positive and negative square energies $s^+(G)$ and $s^-(G)$, Randi\'c index $R(G) = \sum_{uv \in E(G)} (d_u d_v)^{-1/2}$, radius $\rad(G)$, diameter $\dia(G)$, maximum degree $\Delta(G)$, and vertex degree-odds ratio $\tau_v = d_v/(n - d_v)$. Motivated by resistant spectral--metric conjectures from Table~1 of Cazenave (\emph{Lemmas and Conjectures in Spectral Graph Theory}, \texttt{arXiv:2611.03879v2}, December 2026), we develop a $7{,}818$-line, completely unconditional \textsc{Lean~4} (\texttt{v4.37.1}) + \textsc{Mathlib4} formalization with three main contributions.
+Let $G$ be a finite simple connected graph on $n \ge 2$ vertices with adjacency eigenvalues $\lambda_1(G) \ge \lambda_2(G) \ge \dots \ge \lambda_n(G)$, adjacency matrix $A(G)$, combinatorial Laplacian $L(G)$, positive and negative square energies $s^+(G)$ and $s^-(G)$, Randi\'c index $R(G) = \sum_{uv \in E(G)} (d_u d_v)^{-1/2}$, radius $\rad(G)$, diameter $\dia(G)$, maximum degree $\Delta(G)$, and vertex degree-odds ratio $\tau_v = d_v/(n - d_v)$. Motivated by resistant spectral--metric conjectures from Table~1 of Cazenave (\emph{Lemmas and Conjectures in Spectral Graph Theory}, \texttt{arXiv:2611.03879v2}, December 2026), we develop an $8{,}626$-line, completely unconditional \textsc{Lean~4} (\texttt{v4.37.1}) + \textsc{Mathlib4} formalization with three main contributions.
 
 First, we give the first complete, assumption-free \textsc{Mathlib4} formalization of Liu, Tang, and Zhang's (2026) doubly nonnegative matrix edge-root inequality (via orthogonal projections on \texttt{EuclideanSpace $\mathbb{R}$ V}, cut-vertex Gram splitting, and $2$-connected vertex-deletion averaging), the Elphick--Farber--Goldberg--Wocjan (2016) square-energy conjecture $\min\{s^+(G), s^-(G)\} \ge n - 1$ (eliminating the unproved external hypothesis assumed in prior \textsc{Lean} scripts), and the Erd\H{o}s--Saks--S\'os (1986) induced-path radius theorem. Second, we prove the sharp lower bound $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$ for $\rad(G) \ge 2$ together with formalized attainment on all even cycles $C_{2r}$ and a $5 \times 5$ submatrix rank-exclusion theorem ($\rad(G) \ge 3 \implies \rk(A(G)) \ge 5$), establishing the exact equality characterization $\rad(G) = 2 \land \lambda_2(G) = 0$ for Cazenave's Table~1 Conjecture~\#4, and establish the degree-adaptive Randi\'c gap $R(G) - \lambda_2(G) \ge \max\{1, \frac{n-1}{2\lambda_1(G)}\}$ ($G \not\cong K_n$) from which Conjectures~\#6--\#9, \#29, and~\#37 follow unconditionally as unified corollaries with exact equality conditions. Third, we establish complete sharp radial phase-transition dichotomies for Conjectures~\#38 ($\rk(L(G)) \le \lambda_1(G)^{2 + \rad(G)}$) and~\#39 ($R(G) \le \lambda_1(G)^{1 + \rad(G)}$): Conjecture~\#38 holds for all connected graphs with $\rad(G) \le 2$ (equality $\iff G \cong K_2$) and fails unboundedly on radial trees $T_r(k)$ right at the critical boundary $\rad = 3$ ($T_3(125)$, $n = 1{,}968{,}876$) and every $r \ge 3$; Conjecture~\#39 exhibits a radius-$2$ tree-versus-general-graph split---holding for $\rad(G) = 1$ and all \emph{trees} with $\rad(T) = 2$, yet failing unboundedly for general connected graphs already at $\rad(G) = 2$ via sibling-matched radial graphs $M'(2h)$ ($M'(98)$, $n = 9{,}703$) and on trees at every $r \ge 3$ ($T_3(63)$, $n = 254{,}080$). Every theorem compiles with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}.
 \end{abstract}
@@ -70,11 +72,11 @@ In this paper, we overcome both bottlenecks end-to-end in \textsc{Lean~4} (\text
 
 \subsection{Related concurrent work and formalization contributions}\label{subsec:related}
 
-In concurrent December 2026 corpus campaigns, Ke~\cite{Ke2026} and the TruReturing/Lean4Human project~\cite{Lean4Human2026} independently settled the binary Yes/No status of rows in Cazenave's Table~1~\cite{Cazenave2026}: specifically, TruReturing/Lean4Human~\cite{Lean4Human2026} recorded a proof of~\#29 and refuted~\#38 and~\#39 using a single depth-$4$ $27$-ary tree $T_4(27)$, while Ke~\cite{Ke2026} derived~\#4 (from $\rk(A(G)) \ge 2\rad(G) - 2$ and $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$) and noted~\#6--\#9 and~\#37 as deductions from $R(G) - \lambda_2(G) > 1$. Our work makes three contributions that go substantially beyond binary row closure:
+In concurrent December 2026 corpus campaigns, Ke~\cite{Ke2026} and the TruReturing/\allowbreak Lean4Human project~\cite{Lean4Human2026} independently settled the binary Yes/No status of rows in Cazenave's Table~1~\cite{Cazenave2026}: specifically, TruReturing/\allowbreak Lean4Human~\cite{Lean4Human2026} recorded a proof of~\#29 and refuted~\#38 and~\#39 using a single depth-$4$ $27$-ary tree $T_4(27)$, while Ke~\cite{Ke2026} derived~\#4 (from $\rk(A(G)) \ge 2\rad(G) - 2$ and $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$) and noted~\#6--\#9 and~\#37 as deductions from $R(G) - \lambda_2(G) > 1$. Our work makes three contributions that go substantially beyond binary row closure:
 \begin{enumerate}[label=\textup{(\arabic*)}]
-  \item \textbf{First complete, unconditional \textsc{Mathlib4} formalization of doubly nonnegative edge-root bounds, square energies, and Erd\H{o}s--Saks--S\'os.} We formalize from first principles Liu, Tang, and Zhang's doubly nonnegative matrix edge-root theorem~\cite{LiuTangZhang2026} (\texttt{doublyNonnegative\_edgeRoot\_sq\_le}), the Elphick--Farber--Goldberg--Wocjan square-energy conjecture $\min\{s^+(G), s^-(G)\} \ge n - 1$~\cite{Elphick2016} (\texttt{n\_sub\_one\_le\_min\_sqEnergy}), and the Erd\H{o}s--Saks--S\'os induced-path theorem~\cite{ErdosSaksSos1986} (\texttt{erdos\_saks\_sos}), completely removing the unproved external square-energy assumption used in~\cite[\S5]{Cazenave2026} and concurrent \textsc{Lean} scripts.
-  \item \textbf{Formalized sharpness of Theorem~A, rank-$4$ exclusion at $\rad \ge 3$, and exact equality characterizations.} We formalize both the sharp bound $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$ (\texttt{sharp\_lambda2\_radius\_bound}) and its exact attainment on all even cycles $C_{2r}$ (\texttt{sharp\_lambda2\_radius\_attained\_evenCycle}), while formally clarifying that the induced odd path $P_{2r-1}$ itself satisfies $\rad(P_{2r-1}) = r - 1$ and $\lambda_2(P_{2r-1}) = 2\cos(\pi/r)$ (\texttt{oddPath\_rad\_and\_lambda2}). Furthermore, whereas $\rk(A(G)) \ge 2\rad(G) - 2$~\cite{Ke2026} yields only $\rk(A(G)) \ge 4$ at $\rad(G) = 3$---leaving $1 + \sqrt{4}^1 = 3$ unable to exclude equality at radius $3$ in Conjecture~\#4---we prove the structural rank-exclusion theorem $\rad(G) \ge 3 \implies \rk(A(G)) \ge 5$ (\texttt{five\_le\_rkA\_of\_three\_le\_rad}), obtaining the exact characterization $\rad(G) = 2 \land \lambda_2(G) = 0$ (\texttt{table1\_conj4\_eq\_iff}). We likewise establish exact equality characterizations for Conjectures~\#6 and~\#37 and strict inequality for~\#7--\#9 and~\#29 as unified corollaries of Theorem~\ref{thm:B}.
-  \item \textbf{Complete sharp radial phase-transition dichotomies for Conjectures~\#38 and~\#39.} Going far beyond a single $r = 4$ tree counterexample $T_4(27)$~\cite{Lean4Human2026}, we determine the exact validity boundary in $\rad(G)$ for both inequalities: Conjecture~\#38 holds for \emph{all} connected graphs with $\rad(G) \le 2$ (equality $\iff K_2$) and fails unboundedly on trees right at the critical boundary $\rad = 3$ ($T_3(125)$, $n = 1{,}968{,}876$, \texttt{table1\_conj38\_tree\_counterexample\_rad3}) and every $r \ge 3$; Conjecture~\#39 exhibits a striking \emph{radius-$2$ tree-versus-general-graph split}, holding for $\rad(G) = 1$ and for all \emph{trees} with $\rad(T) = 2$ (\texttt{table1\_conj39\_of\_tree\_rad\_two}), yet failing unboundedly for general connected graphs already at $\rad(G) = 2$ via sibling-matched radial graphs $M'(2h)$ ($M'(98)$, $n = 9{,}703$, \texttt{table1\_conj39\_counterexample\_rad2}) and failing on trees at every $r \ge 3$ ($T_3(63)$, $n = 254{,}080$, \texttt{table1\_conj39\_tree\_counterexample\_rad3}).
+  \item \textbf{First complete, unconditional \textsc{Mathlib4} formalization of doubly nonnegative edge-root bounds, square energies, and Erd\H{o}s--Saks--S\'os.} We formalize from first principles Liu, Tang, and Zhang's doubly nonnegative matrix edge-root theorem~\cite{LiuTangZhang2026} (\texttt{doublyNonnegative\_\allowbreak edgeRoot\_\allowbreak sq\_le}), the Elphick--Farber--Goldberg--Wocjan square-energy conjecture $\min\{s^+(G), s^-(G)\} \ge n - 1$~\cite{Elphick2016} (\texttt{n\_sub\_one\_\allowbreak le\_min\_\allowbreak sqEnergy}), and the Erd\H{o}s--Saks--S\'os induced-path theorem~\cite{ErdosSaksSos1986} (\texttt{erdos\_\allowbreak saks\_sos}), completely removing the unproved external square-energy assumption used in~\cite[\S5]{Cazenave2026} and concurrent \textsc{Lean} scripts.
+  \item \textbf{Formalized sharpness of Theorem~A, rank-$4$ exclusion at $\rad \ge 3$, and exact equality characterizations.} We formalize both the sharp bound $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$ (\texttt{sharp\_lambda2\_\allowbreak radius\_bound}) and its exact attainment on all even cycles $C_{2r}$ (\texttt{sharp\_lambda2\_\allowbreak radius\_\allowbreak attained\_\allowbreak evenCycle}), while formally clarifying that the induced odd path $P_{2r-1}$ itself satisfies $\rad(P_{2r-1}) = r - 1$ and $\lambda_2(P_{2r-1}) = 2\cos(\pi/r)$ (\texttt{oddPath\_\allowbreak rad\_and\_\allowbreak lambda2}). Furthermore, whereas $\rk(A(G)) \ge 2\rad(G) - 2$~\cite{Ke2026} yields only $\rk(A(G)) \ge 4$ at $\rad(G) = 3$---leaving $1 + \sqrt{4}^1 = 3$ unable to exclude equality at radius $3$ in Conjecture~\#4---we prove the structural rank-exclusion theorem $\rad(G) \ge 3 \implies \rk(A(G)) \ge 5$ (\texttt{five\_le\_\allowbreak rkA\_of\_\allowbreak three\_le\_rad}), obtaining the exact characterization $\rad(G) = 2 \land \lambda_2(G) = 0$ (\texttt{table1\_\allowbreak conj4\_eq\_iff}). We likewise establish exact equality characterizations for Conjectures~\#6 and~\#37 and strict inequality for~\#7--\#9 and~\#29 as unified corollaries of Theorem~\ref{thm:B}.
+  \item \textbf{Complete sharp radial phase-transition dichotomies for Conjectures~\#38 and~\#39.} Going far beyond a single $r = 4$ tree counterexample $T_4(27)$~\cite{Lean4Human2026}, we determine the exact validity boundary in $\rad(G)$ for both inequalities: Conjecture~\#38 holds for \emph{all} connected graphs with $\rad(G) \le 2$ (equality $\iff K_2$) and fails unboundedly on trees right at the critical boundary $\rad = 3$ ($T_3(125)$, $n = 1{,}968{,}876$, \texttt{table1\_\allowbreak conj38\_\allowbreak tree\_\allowbreak counterexample\_\allowbreak rad3}) and every $r \ge 3$; Conjecture~\#39 exhibits a striking \emph{radius-$2$ tree-versus-general-graph split}, holding for $\rad(G) = 1$ and for all \emph{trees} with $\rad(T) = 2$ (\texttt{table1\_\allowbreak conj39\_of\_\allowbreak tree\_rad\_two}), yet failing unboundedly for general connected graphs already at $\rad(G) = 2$ via sibling-matched radial graphs $M'(2h)$ ($M'(98)$, $n = 9{,}703$, \texttt{table1\_\allowbreak conj39\_\allowbreak counterexample\_\allowbreak rad2}) and failing on trees at every $r \ge 3$ ($T_3(63)$, $n = 254{,}080$, \texttt{table1\_\allowbreak conj39\_\allowbreak tree\_\allowbreak counterexample\_\allowbreak rad3}).
 \end{enumerate}
 
 \subsection{Induced-path interlacing, rank-4 exclusion, and Conjecture~\#4}
@@ -150,7 +152,7 @@ Consider the inequality $\rk(L(G)) \le \lambda_1(G)^{2 + \rad(G)}$ for connected
     \rk(L(G)) \le \lambda_1(G)^{2 + \rad(G)},
   \]
   with equality if and only if $n = 2$ ($G \cong K_2$).
-  \item \textbf{(Invalid regime: every fixed $\rad(G) = r \ge 3$)} Let $T_r(k)$ denote the spherically symmetric $k$-ary radial tree of depth $r$ on $N(r,k) = \sum_{j=0}^r k^j$ vertices (root of degree $k$, layers $1, \dots, r-1$ of degree $k + 1$, and $k^r$ leaves at layer $r$). For every integer $r \ge 3$ and every $M \in \mathbb{R}$, there exists $k \ge 2$ such that $T_r(k)$ is a tree of radius $r$ satisfying
+  \item \textbf{(Invalid regime: every fixed $\rad(G) = r \ge 3$)} Let $T_r(k)$ denote the spherically symmetric $k$-ary radial tree of depth $r$ on $N(r,k) = \sum_{j=0}^r k^j$ vertices (root of degree $k$, layers $1, \dots, r-1$ of degree $k + 1$, and $k^r$ leaves at layer $r$). For every integer $r \ge 3$, as $k \to \infty$, $\rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + \rad(T_r(k))} \to +\infty$; equivalently, for every $M \in \mathbb{R}$ there exists $K \ge 2$ such that for all $k \ge K$, $T_r(k)$ is a tree of radius $r$ satisfying
   \[
     \rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + \rad(T_r(k))} > M.
   \]
@@ -174,7 +176,7 @@ Consider the inequality $R(G) \le \lambda_1(G)^{1 + \rad(G)}$ for connected grap
   \[
     R(M'(98)) \ge \frac{45{,}619}{15} = 3{,}041.2\overline{6} > 2{,}985.984 = \left(\frac{72}{5}\right)^3 \ge \lambda_1(M'(98))^{1 + \rad(M'(98))}.
   \]
-  \item \textbf{(Tree refutation at every fixed $\rad(T) = r \ge 3$)} For every integer $r \ge 3$ and every $M \in \mathbb{R}$, there exists $k \ge 2$ such that the radial tree $T_r(k)$ has radius $r$ and satisfies $R(T_r(k)) - \lambda_1(T_r(k))^{1 + r} > M$. In particular, $T_3(63)$ ($n = 254{,}080$, $\rad = 3$) satisfies $\lambda_1(T_3(63)) \le 13$ and
+  \item \textbf{(Tree refutation at every fixed $\rad(T) = r \ge 3$)} For every integer $r \ge 3$, as $k \to \infty$, $R(T_r(k)) - \lambda_1(T_r(k))^{1 + r} \to +\infty$ (for every $M \in \mathbb{R}$ there exists $K \ge 2$ such that for all $k \ge K$, $T_r(k)$ has radius $r$ and satisfies $R(T_r(k)) - \lambda_1(T_r(k))^{1 + r} > M$). In particular, $T_3(63)$ ($n = 254{,}080$, $\rad = 3$) satisfies $\lambda_1(T_3(63)) \le 13$ and
   \[
     R(T_3(63)) \ge \frac{250{,}047}{8} = 31{,}255.875 > 28{,}561 = 13^4 \ge \lambda_1(T_3(63))^{1 + \rad(T_3(63))}.
   \]
@@ -197,9 +199,9 @@ Theorem~A & $\lambda_2 \ge 2\cos(\pi/\rad)$ ($\rad \ge 2$) & \textbf{Proved}; sh
 Rank-4 Excl. & $\rad(G) \ge 3 \implies \rk(A(G)) \ge 5$ & \textbf{Proved} via $5 \times 5$ submatrix split & \texttt{five\_le\_rkA\_of\_\allowbreak three\_le\_rad} \\
 Theorem~B & $R - \lambda_2 \ge \max\{1, \frac{n-1}{2\lambda_1}\} \ge \max\{1, \frac{n-1}{2\Delta}\}$ ($G \not\cong K_n$) & \textbf{Proved} unconditionally ($R - \lambda_2 > 1$ for all $G$) & \texttt{lambda2\_add\_one\_lt\_\allowbreak randic}, \texttt{randic\_sub\_\allowbreak lambda2\_ge\_*} \\
 Table~1 \#4 & $\rad \le 1 + (\sqrt{\rk(A)})^{\lambda_2}$ & \textbf{Proved}; eq.\ $\iff \rad = 2 \land \lambda_2 = 0$ & \texttt{table1\_conj4}, \texttt{table1\_conj4\_eq\_iff} \\
-Table~1 \#6--\#9, \#29, \#37 & Unified corollaries of Theorem~B & \textbf{Proved}; eq.\ \#6 $\iff K_2$, \#37 $\iff K_n$; strict ($<$) on \#7--\#9, \#29 & \texttt{table1\_conj6\_eq\_iff}, \texttt{table1\_conj7\_strict}--\texttt{37\_eq\_iff} \\
-Table~1 \#38 & $\rk(L) \le \lambda_1^{2 + \rad}$ & \textbf{Refuted}: true for $\rad \le 2$ (eq.\ $\iff K_2$); false on $T_3(125)$, $T_4(26)$ \& unbounded $\forall r \ge 3$ & \texttt{table1\_conj38\_of\_\allowbreak rad\_le\_two}, \texttt{table1\_conj38\_\allowbreak tree\_counterexample\_rad3} \\
-Table~1 \#39 & $R \le \lambda_1^{1 + \rad}$ & \textbf{Refuted}: true for $\rad = 1$ \& trees at $\rad = 2$; false at $\rad = 2$ ($M'(98)$) \& trees $T_3(63)$ $\forall r \ge 3$ & \texttt{table1\_conj39\_of\_\allowbreak tree\_rad\_two}, \texttt{table1\_conj39\_\allowbreak counterexample\_rad2} \\
+Table~1 \#6--\#9, \#29, \#37 & Unified corollaries of Theorem~B & \textbf{Proved}; eq.\ \#6 $\iff K_2$, \#37 $\iff K_n$; strict ($<$) on \#7--\#9, \#29 & \texttt{table1\_conj6\_eq\_iff}, \texttt{table1\_conj29\_of\_\allowbreak degree\_eq\_maxDeg} \\
+Table~1 \#38 & $\rk(L) \le \lambda_1^{2 + \rad}$ & \textbf{Refuted}: true for $\rad \le 2$ (eq.\ $\iff K_2$); false on $T_3(125)$, $T_4(26)$ \& $\to +\infty$ $\forall r \ge 3$ & \texttt{table1\_conj38\_rad\_le\_\allowbreak two\_eq\_iff}, \texttt{table1\_conj38\_\allowbreak tendsto\_atTop\_*} \\
+Table~1 \#39 & $R \le \lambda_1^{1 + \rad}$ & \textbf{Refuted}: true for $\rad = 1$ (eq.\ $\iff K_2$) \& trees at $\rad = 2$; false at $\rad = 2$ ($M'(98)$) \& trees $T_3(63)$ $\forall r \ge 3$ & \texttt{table1\_conj39\_rad\_eq\_\allowbreak one\_eq\_iff}, \texttt{table1\_conj39\_\allowbreak tendsto\_atTop\_rad\_two} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -240,7 +242,7 @@ and dividing by $\|y\|_2^2 > 0$ yields $\lambda_2(G) \ge c$.
 Let $G$ be a connected graph on $n \ge 1$ vertices.
 \begin{enumerate}[label=\textup{(\roman*)}]
   \item There exists a unit vector $z \in \mathbb{R}^V$ with $z_v > 0$ for all $v \in V$ such that $A(G)z = \lambda_1(G)z$. If $n \ge 2$, then $1 \le \lambda_1(G) \le \Delta(G)$.
-  \item \textup{(Collatz--Wielandt upper bound)} If $w \in \mathbb{R}^V$ has $w_v > 0$ for all $v \in V$ and $(A(G)w)_v \le c\,w_v$ for every $v \in V$, then $\lambda_1(G) \le c$.
+  \item \textup{(Collatz--Wielandt upper bound and Perron eigen-equality)} If $w \in \mathbb{R}^V$ has $w_v > 0$ for all $v \in V$ and $(A(G)w)_v \le c\,w_v$ for every $v \in V$, then $\lambda_1(G) \le c$, with equality $\lambda_1(G) = c$ whenever $(A(G)w)_v = c\,w_v$ for every $v \in V$.
 \end{enumerate}
 \end{lemma}
 
@@ -251,7 +253,7 @@ For~(ii), taking the inner product of $A(G)w \le c w$ with the strictly positive
 \[
   \lambda_1(G)\langle z, w\rangle = \langle A(G)z, w\rangle = \langle z, A(G)w\rangle \le c\langle z, w\rangle,
 \]
-and dividing by $\langle z, w\rangle = \sum_{v \in V} z_v w_v > 0$ yields $\lambda_1(G) \le c$.
+with equality throughout when $A(G)w = c w$; dividing by $\langle z, w\rangle = \sum_{v \in V} z_v w_v > 0$ yields $\lambda_1(G) \le c$ (and $\lambda_1(G) = c$ when $A(G)w = c w$).
 \end{proof}
 
 \begin{lemma}[Classical Randi\'c Inequalities~\cite{BollobasErdos1998,FavaronMaheoSacle1993}]\label{lem:randic-basic}
@@ -337,8 +339,10 @@ Applying the induction hypothesis to $(G_1, M_1)$ and $(G_2, M_2)$ and two-term 
 \end{align*}
 Applying the induction hypothesis $S(G_v, M'_v) \le \sqrt{q(G_v)\Sigma(M'_v)}$ to each $v \in V$, summing over $v$, and applying Cauchy--Schwarz yields
 \begin{equation}\label{eq:2conn-avg}
-  (n - 2)^2 S(G, M')^2 \le \left(\sum_{v \in V} q(G_v)\right)\left(\sum_{v \in V} \Sigma(M'_v)\right)
-  = (n - 2)\bigl(q(G) - 1\bigr)\bigl((n - 2)(d_0 + w) + d_0\bigr).
+\begin{aligned}
+  (n - 2)^2 S(G, M')^2 &\le \left(\sum_{v \in V} q(G_v)\right)\left(\sum_{v \in V} \Sigma(M'_v)\right) \\
+  &= (n - 2)\bigl(q(G) - 1\bigr)\bigl((n - 2)(d_0 + w) + d_0\bigr).
+\end{aligned}
 \end{equation}
 Dividing~\eqref{eq:2conn-avg} by $n - 2 \ge 1$ gives $(n - 2) S(G, M')^2 \le (q(G) - 1)\bigl((n - 2)(d_0 + w) + d_0\bigr)$. On the other hand, Cauchy--Schwarz applied directly to the $2|E| = q(G) + n - 1$ ordered edges $(x, y)$ of $G$ gives
 \begin{equation}\label{eq:2conn-flat}
@@ -347,9 +351,8 @@ Dividing~\eqref{eq:2conn-avg} by $n - 2 \ge 1$ gives $(n - 2) S(G, M')^2 \le (q(
 Observe next that $|E| \ge n$, i.e.\ $q(G) = 2|E| - n + 1 \ge n + 1$: indeed, if $|E| \le n - 1$, then $2|E| \le 2n - 2 < 2n$, so $G$ would have a vertex $x$ of degree $d_x \le 1$; since $G$ is connected and $n \ge 3$, $d_x = 1$ with unique neighbor $y$, and picking $z \in V \setminus \{x, y\}$ shows that $G - y$ separates $x$ (which becomes isolated) from $z$, contradicting that $G$ has no cut-vertex. Now write
 \begin{align*}
   &\bigl((n - 2) + (q(G) - 1)\bigr)\bigl(q(G)(d_0 + w) - S(G, M')^2\bigr) \\
-  &\qquad \ge \bigl(q(G) + n - 3\bigr)q(G)(d_0 + w)
-    - (q(G) - 1)\bigl((n - 2)(d_0 + w) + d_0\bigr)
-    - (q(G) - 1)(q(G) + n - 1)w \\
+  &\qquad \ge \bigl(q(G) + n - 3\bigr)q(G)(d_0 + w) - (q(G) - 1)\bigl((n - 2)(d_0 + w) + d_0\bigr) \\
+  &\qquad\qquad - (q(G) - 1)(q(G) + n - 1)w \\
   &\qquad = \bigl((q(G) - 1)(n - 1) + (n - 2)\bigr) d_0 \;\ge\; 0,
 \end{align*}
 where the last algebraic identity holds identically as a polynomial in $(q(G), n, d_0, w)$. Since $(n - 2) + (q(G) - 1) \ge 1 + n > 0$, dividing by $q(G) + n - 3 > 0$ yields $S(G, M')^2 \le q(G)(d_0 + w) = q(G)\Sigma(M')$, completing the induction.
@@ -418,9 +421,10 @@ a contradiction (since every $y \in N_G(u) \setminus P$ lies in $N$ and satisfie
 \begin{proof}[Proof of Theorem~\ref{thm:B}]
 (i) We first show $2|E(G)| > \lambda_1(G)^2 + (\lambda_2(G) + 1)^2$. If $G \cong K_n$, then $2|E(K_n)| = n(n - 1)$, $\lambda_1(K_n) = n - 1$, and $\lambda_2(K_n) = -1$, so $\lambda_1(K_n)^2 + (\lambda_2(K_n) + 1)^2 = (n - 1)^2 < n(n - 1)$ as $n \ge 2$. If $G \not\cong K_n$, then $\lambda_1(G) \ge \lambda_2(G) \ge 0$ by Lemma~\ref{lem:nodal}, so $s^+(G) \ge \lambda_1(G)^2 + \lambda_2(G)^2$. Combining~\eqref{eq:trace-identities}, Corollary~\ref{cor:sq-energy} ($s^-(G) \ge n - 1$), and Lemma~\ref{lem:nodal} ($n - 1 > 2\lambda_2(G) + 1$) gives
 \begin{equation}\label{eq:conjS}
-  2|E(G)| = s^+(G) + s^-(G) \ge \lambda_1(G)^2 + \lambda_2(G)^2 + (n - 1)
-  > \lambda_1(G)^2 + \lambda_2(G)^2 + 2\lambda_2(G) + 1
-  = \lambda_1(G)^2 + (\lambda_2(G) + 1)^2.
+\begin{aligned}
+  2|E(G)| = s^+(G) + s^-(G) &\ge \lambda_1(G)^2 + \lambda_2(G)^2 + (n - 1) \\
+  &> \lambda_1(G)^2 + \lambda_2(G)^2 + 2\lambda_2(G) + 1 = \lambda_1(G)^2 + (\lambda_2(G) + 1)^2.
+\end{aligned}
 \end{equation}
 By Lemma~\ref{lem:randic-basic}, $2\lambda_1(G) R(G) \ge 2|E(G)|$. Subtracting $\bigl(\lambda_1(G) - (\lambda_2(G) + 1)\bigr)^2 \ge 0$ from~\eqref{eq:conjS} yields
 \[
@@ -562,7 +566,7 @@ Consequently, $\langle y_m, A(G)y_m\rangle = 2\cos\theta_m\,\|y_m\|_2^2$ for $m 
 \end{align*}
 Lemma~\ref{lem:cf2} yields $\lambda_2(G) \ge 2\cos(\pi/\rad(G))$.
 
-To establish attainment at every integer $r \ge 2$ without trigonometric orthogonality sums (matching \texttt{sharp\_lambda2\_radius\_attained\_evenCycle} and \texttt{oddPath\_rad\_and\_lambda2} in \texttt{InducedPathInterlacing.lean}), note first that on the odd path $P_{2r-1}$ itself ($N = 2r - 1$ vertices), the $2r - 1$ nonzero sine modes $u_k(a) = \sin\bigl(\frac{(a+1)k\pi}{2r}\bigr)$ ($1 \le k \le 2r - 1$) satisfy $A(P_{2r-1})u_k = 2\cos(\frac{k\pi}{2r})u_k$; because their eigenvalues are strictly decreasing, symmetry of $A(P_{2r-1})$ forces $u_1, \dots, u_{2r-1}$ to be pairwise orthogonal, whence upper Courant--Fischer on $u_1^\perp$ gives $\lambda_2(P_{2r-1}) = 2\cos(\pi/r)$, while $\rad(P_{2r-1}) = r - 1$. Joining both ends of $P_{2r-1}$ to an antipodal vertex forms the even cycle $C_{2r}$ ($2r \ge 4$ vertices), which satisfies $\ecc_{C_{2r}}(v) = r$ for all $v$ and hence $\rad(C_{2r}) = r$. Its $2r$ nonzero Fourier modes---the $r + 1$ cosine vectors $c_m(a) = \cos(\frac{am\pi}{r})$ ($0 \le m \le r$) and $r - 1$ sine vectors $s_m(a) = \sin(\frac{am\pi}{r})$ ($1 \le m \le r - 1$)---satisfy $A(C_{2r})c_m = 2\cos(\frac{m\pi}{r})c_m$ and $A(C_{2r})s_m = 2\cos(\frac{m\pi}{r})s_m$. Modes with distinct $m$ have distinct eigenvalues and are orthogonal by symmetry of $A(C_{2r})$, while $\langle c_m, s_m\rangle = 0$ by the cyclic reversal involution $0 \mapsto 0$, $a \mapsto 2r - a$. Expanding any $x \perp c_0 = \mathbf{1}$ in this $2r$-element orthogonal eigenbasis gives $\langle x, A(C_{2r})x\rangle \le 2\cos(\pi/r)\|x\|_2^2$, whence $\lambda_2(C_{2r}) \le 2\cos(\pi/r)$; combined with~\eqref{eq:thmA}, $\lambda_2(C_{2r}) = 2\cos(\pi/\rad(C_{2r}))$.
+To establish attainment at every integer $r \ge 2$ without trigonometric orthogonality sums (matching \texttt{sharp\_lambda2\_\allowbreak radius\_\allowbreak attained\_\allowbreak evenCycle} and \texttt{oddPath\_\allowbreak rad\_and\_\allowbreak lambda2} in \texttt{InducedPath\allowbreak Interlacing.lean}), note first that on the odd path $P_{2r-1}$ itself ($N = 2r - 1$ vertices), the $2r - 1$ nonzero sine modes $u_k(a) = \sin\bigl(\frac{(a+1)k\pi}{2r}\bigr)$ ($1 \le k \le 2r - 1$) satisfy $A(P_{2r-1})u_k = 2\cos(\frac{k\pi}{2r})u_k$; because their eigenvalues are strictly decreasing, symmetry of $A(P_{2r-1})$ forces $u_1, \dots, u_{2r-1}$ to be pairwise orthogonal, whence upper Courant--Fischer on $u_1^\perp$ gives $\lambda_2(P_{2r-1}) = 2\cos(\pi/r)$, while $\rad(P_{2r-1}) = r - 1$. Joining both ends of $P_{2r-1}$ to an antipodal vertex forms the even cycle $C_{2r}$ ($2r \ge 4$ vertices), which satisfies $\ecc_{C_{2r}}(v) = r$ for all $v$ and hence $\rad(C_{2r}) = r$. Its $2r$ nonzero Fourier modes---the $r + 1$ cosine vectors $c_m(a) = \cos(\frac{am\pi}{r})$ ($0 \le m \le r$) and $r - 1$ sine vectors $s_m(a) = \sin(\frac{am\pi}{r})$ ($1 \le m \le r - 1$)---satisfy $A(C_{2r})c_m = 2\cos(\frac{m\pi}{r})c_m$ and $A(C_{2r})s_m = 2\cos(\frac{m\pi}{r})s_m$. Modes with distinct $m$ have distinct eigenvalues and are orthogonal by symmetry of $A(C_{2r})$, while $\langle c_m, s_m\rangle = 0$ by the cyclic reversal involution $0 \mapsto 0$, $a \mapsto 2r - a$. Expanding any $x \perp c_0 = \mathbf{1}$ in this $2r$-element orthogonal eigenbasis gives $\langle x, A(C_{2r})x\rangle \le 2\cos(\pi/r)\|x\|_2^2$, whence $\lambda_2(C_{2r}) \le 2\cos(\pi/r)$; combined with~\eqref{eq:thmA}, $\lambda_2(C_{2r}) = 2\cos(\pi/\rad(C_{2r}))$.
 \end{proof}
 
 \begin{lemma}[Numerical Exponential Dominance for $r \ge 4$]\label{lem:r4-num}
@@ -682,11 +686,11 @@ Let $r \ge 1$ and $k \ge 2$.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:conj38}]
-Part~(i) is Proposition~\ref{prop:pos-phases}(i). For part~(ii), fix $r \ge 3$ and $M \in \mathbb{R}$. Choose an integer $m \ge 2$ and set $k = m^2 \ge 4$. By Lemma~\ref{lem:radial-tree}(i)--(ii), $T_r(k)$ is a tree with $\rad(T_r(k)) = r$, $\rk(L(T_r(k))) = N(r, m^2) - 1 \ge m^{2r}$, and $\lambda_1(T_r(k)) \le 2m$, so
+Part~(i) is Proposition~\ref{prop:pos-phases}(i). For part~(ii), fix $r \ge 3$ and $M \in \mathbb{R}$. For any integer $k \ge 2$, set $u \coloneqq \sqrt{k} \ge 1$. By Lemma~\ref{lem:radial-tree}(i)--(ii), $T_r(k)$ is a tree with $\rad(T_r(k)) = r$, $\rk(L(T_r(k))) = N(r, k) - 1 \ge k^r = u^{2r}$, and $\lambda_1(T_r(k)) \le 2u$. Because $r \ge 3$, we have $2r \ge (2 + r) + 1$ and $u^{2r} \ge u^{2 + r}\cdot u$, so
 \[
-  \rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + r} \ge m^{2r} - 2^{2 + r} m^{2 + r} = m^{2 + r}\bigl(m^{r - 2} - 2^{2 + r}\bigr).
+  \rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + r} \ge u^{2r} - 2^{2 + r} u^{2 + r} \ge u^{2 + r}\bigl(u - 2^{2 + r}\bigr).
 \]
-Because $r \ge 3$, $r - 2 \ge 1$, so choosing $m > |M| + 2^{2 + r} + 2$ yields $\rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + r} > M$.
+Choosing an integer $K \ge 2$ with $K > (|M| + 2^{2 + r} + 2)^2$, every $k \ge K$ satisfies $u = \sqrt{k} > |M| + 2^{2 + r} + 2$ and $u^{2 + r} \ge 1$, giving $\rk(L(T_r(k))) - \lambda_1(T_r(k))^{2 + r} > M$.
 
 For the explicit counterexample $T_4(26)$ ($n = N(4, 26) = 1 + 26 + 26^2 + 26^3 + 26^4 = 475{,}255$, $\rad = 4$), define positive layer weights $(w^{(0)}, w^{(1)}, w^{(2)}, w^{(3)}, w^{(4)}) = (676,\, 26\sqrt{78},\, 52,\, \sqrt{78},\, 1)$. Direct verification at each layer gives exact eigen-equality $A(T_4(26))w = \sqrt{78}\,w$:
 \[
@@ -695,17 +699,17 @@ For the explicit counterexample $T_4(26)$ ($n = N(4, 26) = 1 + 26 + 26^2 + 26^3 
   26\sqrt{78} + 26\sqrt{78} = 52\sqrt{78},\quad
   52 + 26 = 78.
 \]
-Hence $\lambda_1(T_4(26)) = \sqrt{78}$ (and in particular $\lambda_1(T_4(26)) \le \sqrt{78}$ by Lemma~\ref{lem:perron-cw}(ii)), so
+Hence $\lambda_1(T_4(26)) = \sqrt{78}$ by Lemma~\ref{lem:perron-cw}(ii) (\texttt{lambda1\_\allowbreak radialTree\_\allowbreak 4\_26\_eq}), so
 \[
-  \lambda_1(T_4(26))^{2 + \rad(T_4(26))} \le (\sqrt{78})^6 = 78^3 = 474{,}552 < 475{,}254 = \rk(L(T_4(26))).
+  \lambda_1(T_4(26))^{2 + \rad(T_4(26))} = (\sqrt{78})^6 = 78^3 = 474{,}552 < 475{,}254 = \rk(L(T_4(26))).
 \]
-Similarly, right at the critical phase boundary $r = 3$ and $k = 125$ ($T_3(125)$, $n = 1{,}968{,}876$), taking the positive integer Collatz--Wielandt layer weights $(w^{(0)}, w^{(1)}, w^{(2)}, w^{(3)}) = (25{,}326{,}250,\, 3{,}667{,}241,\, 327{,}610,\, 18{,}100)$ with $c = 181/10 = 18.1$ gives
-\[
-  125 w^{(1)} = \frac{181}{10} w^{(0)}, \quad
-  w^{(0)} + 125 w^{(2)} = 66{,}277{,}500 < 66{,}377{,}062.1 = \frac{181}{10} w^{(1)}, \quad
-  w^{(1)} + 125 w^{(3)} = \frac{181}{10} w^{(2)}, \quad
-  w^{(2)} = \frac{181}{10} w^{(3)},
-\]
+Similarly, right at the critical phase boundary $r = 3$ and $k = 125$ ($T_3(125)$, $n = 1{,}968{,}876$), taking the positive integer Collatz--Wielandt layer profile $w^{(0)} = 25{,}326{,}250$, $w^{(1)} = 3{,}667{,}241$, $w^{(2)} = 327{,}610$, and $w^{(3)} = 18{,}100$ with $c = 181/10 = 18.1$ gives
+\begin{align*}
+  125 w^{(1)} &= \frac{181}{10} w^{(0)}, &
+  w^{(0)} + 125 w^{(2)} &= 66{,}277{,}500 < 66{,}377{,}062.1 = \frac{181}{10} w^{(1)}, \\
+  w^{(1)} + 125 w^{(3)} &= \frac{181}{10} w^{(2)}, &
+  w^{(2)} &= \frac{181}{10} w^{(3)},
+\end{align*}
 certifying $\lambda_1(T_3(125)) \le 181/10$ and $\lambda_1(T_3(125))^5 \le (181/10)^5 = 1{,}942{,}642.44901 < 1{,}968{,}875 = \rk(L(T_3(125)))$.
 \end{proof}
 
@@ -745,13 +749,15 @@ so $\lambda_1(M'(98)) \le \frac{72}{5}$ and $\lambda_1(M'(98))^3 \le \frac{373{,
 \[
   R(M'(98)) \ge 49^2 + \frac{98^2}{15} = 2{,}401 + \frac{9{,}604}{15} = \frac{45{,}619}{15} = 3{,}041.2\overline{6} > 2{,}985.984 \ge \lambda_1(M'(98))^3.
 \]
-For unboundedness at $\rad = 2$, choose $h = 2m^2$ ($m \ge 2$) and weights $(w_0, w_1, w_2) = (2m^2, 2m, 1)$ with $c = 4m + 1 \le 5m$ in Lemma~\ref{lem:sibling-matched}(iii): $(4m^2)(2m) = 8m^3 \le (4m + 1)(2m^2)$, $2m^2 + 4m^2 = 6m^2 \le (4m + 1)(2m)$, and $2m + 1 \le 4m + 1$. Thus $\lambda_1(M'(4m^2))^3 \le 125m^3$, while $R(M'(4m^2)) \ge h^2 = 4m^4$, so $R(M'(4m^2)) - \lambda_1(M'(4m^2))^3 \ge 4m^4 - 125m^3 \to +\infty$ as $m \to \infty$.
+For uniform divergence as $h \to \infty$ at $\rad = 2$, let $h \ge 1$ be any integer, and set $u \coloneqq \sqrt{h} \ge 1$ and $s \coloneqq \sqrt{2h} \le 2u$. Choosing positive weights $(w_0, w_1, w_2) = (2h, s, 1)$ with $c = 2s + 1 \le 4u + u = 5u$ in Lemma~\ref{lem:sibling-matched}(iii) satisfies $(2h)s \le (2s + 1)(2h)$, $2h + 2h = 2s^2 \le (2s + 1)s$, and $s + 1 \le 2s + 1$. Thus $\lambda_1(M'(2h))^3 \le (5u)^3 = 125u^3$ while $R(M'(2h)) \ge h^2 = u^4$, so for every $h \ge H > (|M| + 130)^2$, $R(M'(2h)) - \lambda_1(M'(2h))^3 \ge u^4 - 125u^3 = u^3(u - 125) > M$.
 
-For part~(iii), fix $r \ge 3$ and $M \in \mathbb{R}$. Choose $m \ge 2$ and set $k = 4m^2$. By Lemma~\ref{lem:radial-tree}, $T_r(k)$ is a tree of radius $r$ with $\lambda_1(T_r(k)) \le 2\sqrt{4m^2} = 4m$, while $\sqrt{k + 1} = \sqrt{4m^2 + 1} \le 3m$, so
-\[
-  R(T_r(4m^2)) - \lambda_1(T_r(4m^2))^{1 + r} \ge \frac{(4m^2)^r}{3m} - (4m)^{1 + r} = m^{1 + r}\left(\frac{4^r}{3}\,m^{r - 2} - 4^{1 + r}\right) \to +\infty
-\]
-as $m \to \infty$ because $r - 2 \ge 1$. Explicitly, on $T_3(63)$ ($n = 254{,}080$, $\rad = 3$), positive integer layer weights $(w^{(0)}, w^{(1)}, w^{(2)}, w^{(3)}) = (559, 106, 13, 1)$ satisfy $63 \cdot 106 = 6{,}678 < 7{,}267 = 13 \cdot 559$, $559 + 63 \cdot 13 = 1{,}378 = 13 \cdot 106$, $106 + 63 \cdot 1 = 169 = 13 \cdot 13$, and $13 = 13 \cdot 1$, certifying $\lambda_1(T_3(63)) \le 13$ and $\lambda_1(T_3(63))^4 \le 13^4 = 28{,}561$, whereas Lemma~\ref{lem:radial-tree}(iii) gives $R(T_3(63)) \ge 63^3 / \sqrt{64} = 250{,}047 / 8 = 31{,}255.875 > 28{,}561$.
+For part~(iii), fix $r \ge 3$ and $M \in \mathbb{R}$. For any integer $k \ge 2$, set $u \coloneqq \sqrt{k} \ge 1$. By Lemma~\ref{lem:radial-tree}, $T_r(k)$ is a tree of radius $r$ with $\lambda_1(T_r(k)) \le 2u$, while $\sqrt{k + 1} \le 2u$ (as $k + 1 \le 4k$). Because $r \ge 3$, $2r - 1 \ge (1 + r) + 1$, so for every $k \ge K > (2|M| + 2^{2 + r} + 4)^2$,
+\begin{align*}
+  R(T_r(k)) - \lambda_1(T_r(k))^{1 + r}
+  &\ge \frac{u^{2r}}{2u} - (2u)^{1 + r} = \frac{1}{2}u^{2r - 1} - 2^{1 + r}u^{1 + r} \\
+  &\ge u^{1 + r}\left(\frac{1}{2}u - 2^{1 + r}\right) > M.
+\end{align*}
+Explicitly, on $T_3(63)$ ($n = 254{,}080$, $\rad = 3$), positive integer layer weights $(w^{(0)}, w^{(1)}, w^{(2)}, w^{(3)}) = (559, 106, 13, 1)$ satisfy $63 \cdot 106 = 6{,}678 < 7{,}267 = 13 \cdot 559$, $559 + 63 \cdot 13 = 1{,}378 = 13 \cdot 106$, $106 + 63 \cdot 1 = 169 = 13 \cdot 13$, and $13 = 13 \cdot 1$, certifying $\lambda_1(T_3(63)) \le 13$ and $\lambda_1(T_3(63))^4 \le 13^4 = 28{,}561$, whereas Lemma~\ref{lem:radial-tree}(iii) gives $R(T_3(63)) \ge 63^3 / \sqrt{64} = 250{,}047 / 8 = 31{,}255.875 > 28{,}561$.
 \end{proof}
 
 \begin{remark}[Why searches up to $n = 400$ missed all counterexamples to Conjectures~\#38 and~\#39]
@@ -760,35 +766,35 @@ On $T_r(k)$, the exact spectral radius is $\lambda_1(T_r(k)) = 2\sqrt{k}\cos(\fr
 
 \section{Machine-Checked Formalization Architecture in Lean 4 and Computational Certificates}\label{sec:formal}
 
-To guarantee complete mathematical certainty across both the linear-algebraic inductions and the large finite counterexamples ($n$ up to $1{,}968{,}876$), we formalized every definition, auxiliary lemma, main theorem, equality characterization, and explicit counterexample in \textsc{Lean~4} (\texttt{leanprover/lean4:v4.37.1}) atop \textsc{Mathlib} (\texttt{v4.37.1}). Table~\ref{tab:lean-modules} summarizes the architecture of the \texttt{SpectralRandic} library, comprising $7{,}818$ lines of \textsc{Lean~4} code ($7{,}810$ lines across six core modules plus the $8$-line top-level entry point \texttt{SpectralRandic.lean}), $213$ proved \texttt{theorem}/\texttt{lemma} declarations, and $41$ compile-time axiom audits.
+To guarantee complete mathematical certainty across both the linear-algebraic inductions and the large finite counterexamples ($n$ up to $1{,}968{,}876$), we formalized every definition, auxiliary lemma, main theorem, equality characterization, uniform large-branching divergence limit, and explicit counterexample in \textsc{Lean~4} (\texttt{leanprover/\allowbreak lean4:v4.37.1}) atop \textsc{Mathlib} (\texttt{v4.37.1}). Table~\ref{tab:lean-modules} summarizes the architecture of the \texttt{SpectralRandic} library, comprising $8{,}626$ lines of \textsc{Lean~4} code ($8{,}618$ lines across six core modules plus the $8$-line top-level entry point \texttt{Spectral\allowbreak Randic.lean}), $221$ proved \texttt{theorem}/\texttt{lemma} declarations, and $83$ compile-time axiom audits covering every numbered theorem, proposition, corollary, and lemma in this paper.
 
 \begin{table}[htbp]
 \centering
 \caption{\textsc{Lean~4} (\texttt{v4.37.1}) + \textsc{Mathlib4} formalization metrics across \texttt{lean/SpectralRandic/}.}\label{tab:lean-modules}
 \footnotesize
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{7.8cm}@{}}
+\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{7.1cm}@{}}
 \toprule
 \textbf{Module} & \textbf{Lines} & \textbf{Thms/Lemmas} & \textbf{Key Formalized Results \& Techniques} \\
 \midrule
-\texttt{Defs.lean} & $795$ & $44$ & \texttt{SimpleGraph (Fin n)} invariants, \texttt{Matrix.IsHermitian.\allowbreak eigenvalues}$_0$ alignment, trace/Frobenius identities, 2D Courant--Fischer, Perron \& Collatz--Wielandt, $\rk(L(G)) = n - 1$, triangular walk rank bounds \\
-\texttt{DoublyNonnegative.lean} & $1{,}545$ & $27$ & Theorem~\ref{thm:dnn} (\texttt{doublyNonnegative\_\allowbreak edgeRoot\_sq\_le}) via \texttt{Submodule.\allowbreak orthogonalProjection} on \texttt{EuclideanSpace $\mathbb{R}$ V}, Schur product closure, unconditional $\min\{s^+, s^-\} \ge n - 1$ \\
-\texttt{RandicGap.lean} & $1{,}115$ & $37$ & Exact spectrum \& Randi\'c index of $K_n$, strict nodal sign-count lemma $2\lambda_2 + 2 < n$, Theorem~\ref{thm:B}, unified Corollary~\ref{thm:conj6-37} (\#6--\#9, \#29, \#37) \\
-\texttt{InducedPathInterlacing.lean} & $1{,}774$ & $37$ & Erd\H{o}s--Saks--S\'os (\texttt{erdos\_saks\_sos}), rank-$4$ exclusion (\texttt{five\_le\_rkA\_of\_\allowbreak three\_le\_rad}), Theorem~\ref{thm:A} \& sharpness on $C_{2r}$ (\texttt{sharp\_lambda2\_\allowbreak radius\_attained\_evenCycle}) and $P_{2r-1}$, Theorem~\ref{thm:conj4} (\#4) \\
-\texttt{RadialPhaseTransitions.lean} & $2{,}422$ & $68$ & Proposition~\ref{prop:pos-phases}, heap-indexed radial trees \texttt{radialTree r k}, sibling-matched graphs \texttt{siblingMatchedRadial h}, $T_3(125)$, $T_4(26)$, $M'(98)$, $T_3(63)$, Theorems~\ref{thm:conj38} \&~\ref{thm:conj39} (\#38, \#39) \\
-\texttt{AxiomAudit.lean} & $159$ & $41$ audits & Compile-time \texttt{\#guard\_msgs in \#print axioms} certifying dependence solely on \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{Defs.lean} & $850$ & $45$ & \texttt{SimpleGraph (Fin n)} invariants, \texttt{Matrix.IsHermitian.\allowbreak eigenvalues}$_0$ alignment, trace/Frobenius identities, 2D Courant--Fischer, Perron eigen-equality \& Collatz--Wielandt, $\rk(L(G)) = n - 1$, triangular walk rank bounds \\
+\texttt{DoublyNonnegative.lean} & $1{,}597$ & $27$ & Theorem~\ref{thm:dnn} (\texttt{doublyNonnegative\_\allowbreak edgeRoot\_sq\_le}) via \texttt{Submodule.\allowbreak orthogonalProjection} on \texttt{EuclideanSpace $\mathbb{R}$ V}, Schur product closure, unconditional $\min\{s^+, s^-\} \ge n - 1$ \\
+\texttt{RandicGap.lean} & $1{,}170$ & $38$ & Exact spectrum \& Randi\'c index of $K_n$, strict nodal sign-count lemma $2\lambda_2 + 2 < n$, Theorem~\ref{thm:B}, unified Corollary~\ref{thm:conj6-37} (\#6--\#9, \#29 at $d_v = \Delta(G)$, \#37) \\
+\texttt{InducedPathInterlacing.lean} & $1{,}888$ & $37$ & Erd\H{o}s--Saks--S\'os (\texttt{erdos\_saks\_sos}), rank-$4$ exclusion (\texttt{five\_le\_rkA\_of\_\allowbreak three\_le\_rad}), Theorem~\ref{thm:A} \& sharpness on $C_{2r}$ (\texttt{sharp\_lambda2\_\allowbreak radius\_\allowbreak attained\_\allowbreak evenCycle}) and $P_{2r-1}$, Theorem~\ref{thm:conj4} (\#4) \\
+\texttt{RadialPhaseTransitions.lean} & $2{,}818$ & $74$ & Proposition~\ref{prop:pos-phases} (incl.\ $\rad = 1$ eq.\ $\iff K_2$), heap-indexed \texttt{radialTree r k}, \texttt{siblingMatchedRadial h}, exact $\lambda_1(T_4(26)) = \sqrt{78}$, $T_3(125)$, $M'(98)$, $T_3(63)$, uniform $\to +\infty$ limits (\#38, \#39) \\
+\texttt{AxiomAudit.lean} & $295$ & $83$ audits & Compile-time \texttt{\#guard\_msgs in \#print axioms} on all $20$ numbered paper results, certifying \texttt{[propext, \allowbreak Classical.choice, \allowbreak Quot.sound]} only \\
 \midrule
-\textbf{Total (\texttt{+ SpectralRandic.lean})} & $\mathbf{7{,}818}$ & $\mathbf{213}$ \textbf{(+41)} & \textbf{0 \texttt{sorry}, 0 custom axioms, 0 \texttt{native\_decide}, 0 compiler warnings} \\
+\textbf{Total (\texttt{+ SpectralRandic.lean})} & $\mathbf{8{,}626}$ & $\mathbf{221}$ \textbf{(+83)} & \textbf{0 \texttt{sorry}, 0 custom axioms, 0 \texttt{native\_decide}, 0 compiler warnings} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Four formalization design choices proved essential for keeping the proofs concise, kernel-verifiable, and free of \texttt{native\_decide}:
 \begin{enumerate}[label=\textup{(\arabic*)}]
-  \item \textbf{Cut-vertex Gram splitting via \texttt{Submodule.orthogonalProjection}.} In \texttt{DoublyNonnegative.lean}, any positive semidefinite matrix $M' \in \mathbb{R}^{V \times V}$ is factored through its Hermitian square root into vectors $\psi : V \to \texttt{EuclideanSpace }\mathbb{R}\texttt{ V}$. Projecting $\psi(v)$ onto $\Span\{\psi(u) : u \in U_0\}$ and its orthogonal complement splits the cut-vertex diagonal entry $(M')_{vv} = \|z_1\|_2^2 + \|z_2\|_2^2$ while automatically preserving positive semidefiniteness and off-diagonal entrywise nonnegativity on both pieces.
+  \item \textbf{Cut-vertex Gram splitting via \texttt{Submodule.\allowbreak orthogonalProjection}.} In \texttt{Doubly\allowbreak Nonnegative.lean}, any positive semidefinite matrix $M' \in \mathbb{R}^{V \times V}$ is factored through its Hermitian square root into vectors $\psi : V \to \texttt{EuclideanSpace }\mathbb{R}\texttt{ V}$. Projecting $\psi(v)$ onto $\Span\{\psi(u) : u \in U_0\}$ and its orthogonal complement splits the cut-vertex diagonal entry $(M')_{vv} = \|z_1\|_2^2 + \|z_2\|_2^2$ while automatically preserving positive semidefiniteness and off-diagonal entrywise nonnegativity on both pieces.
   \item \textbf{Parity involutions and symmetry-driven Fourier orthogonality.} Both the two-mode lower bound in Theorem~\ref{thm:A} and its full $2r$-mode attainment proof on $C_{2r}$ avoid trigonometric sum-of-series identities entirely: modes with distinct eigenvalues are orthogonal in seven lines from $A^\top = A$, while degenerate cosine/sine pairs on $C_{2r}$ (and the two sine modes on $P_{2r-1}$) are orthogonal by index-reversal involutions. Notably, formalizing attainment in \textsc{Lean~4} surfaced the subtlety that $P_{2r-1}$ itself has $\rad(P_{2r-1}) = r - 1$ despite achieving $\lambda_2(P_{2r-1}) = 2\cos(\pi/r)$, whereas closing $P_{2r-1}$ through a single antipodal vertex to form $C_{2r}$ raises the radius to $r$ while preserving $\lambda_2(C_{2r}) = 2\cos(\pi/r) = 2\cos(\pi/\rad(C_{2r}))$.
   \item \textbf{Kernel-verified $2 \times 10^6$-vertex counterexamples via heap arithmetic.} Explicitly constructing adjacency matrices on $n = 1{,}968{,}876$ vertices ($T_3(125)$) or $n = 475{,}255$ vertices ($T_4(26)$) by brute-force evaluation would be infeasible in a foundational kernel. Instead, \texttt{radialTree r k} encodes parent-child adjacency on \texttt{Fin (radialTreeOrder r k)} via integer division $\lfloor (v - 1)/k \rfloor = u$, allowing exact neighborhood Finsets, acyclicity, radius $\rad = r$, Randi\'c leaf sums, and integer Collatz--Wielandt inequalities $Aw \le cw$ to be proved symbolically in seconds.
-  \item \textbf{Independent computational cross-validation.} A standalone zero-dependency \textsc{Rust} verification suite (\texttt{scripts/verify\_spectral\_conjectures.rs}) independently checks all inequalities and exact equality conditions across all $1{,}893{,}731$ connected labeled graphs on $2 \le n \le 7$ vertices, Theorem~A attainment on $C_{2r}$ and $P_{2r-1}$ for $2 \le r \le 12$, and the exact integer/rational Collatz--Wielandt certificates for $T_3(125)$, $T_4(26)$, $M'(98)$, and $T_3(63)$.
+  \item \textbf{Independent computational cross-validation.} A standalone zero-dependency \textsc{Rust} verification suite (\texttt{scripts/\allowbreak verify\_\allowbreak spectral\_\allowbreak conjectures.rs}) independently checks all inequalities and exact equality conditions across all $1{,}893{,}731$ connected labeled graphs on $2 \le n \le 7$ vertices, Theorem~A attainment on $C_{2r}$ and $P_{2r-1}$ for $2 \le r \le 12$, and the exact integer/rational Collatz--Wielandt certificates for $T_3(125)$, $T_4(26)$, $M'(98)$, and $T_3(63)$.
 \end{enumerate}
 
 \begin{thebibliography}{99}

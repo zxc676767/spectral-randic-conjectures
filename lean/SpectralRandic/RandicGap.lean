@@ -1000,14 +1000,12 @@ lemma eight_div_three_lt_exp_one : (8 / 3 : ℝ) < Real.exp 1 := by
   have h4 : (8 / 3 : ℝ) < (33 / 32 : ℝ) ^ 32 := by norm_num
   linarith
 
-/-- **Strict Resolution of Table 1 Conjecture #29 (`arXiv:2611.03879`)**:
-For every connected graph `G` on `n ≥ 2` vertices, choosing `v` of maximum degree `Δ(G)` yields
-`0 < τ_v` and `λ₂(G) < R(G) + log(τ_v)` (and therefore `λ₂(G) < max_v (R(G) + log(τ_v))`). -/
-theorem table1_conj29_exists_vertex (h2 : 2 ≤ n) (hc : G.Connected) :
-    ∃ v : Fin n, 0 < tau G v ∧ lambda2 G < randic G + Real.log (tau G v) := by
-  have hne : (Finset.univ : Finset (Fin n)).Nonempty := ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
-  obtain ⟨v, _, hv_eq⟩ := Finset.exists_mem_eq_sup Finset.univ hne (fun w => G.degree w)
-  have hv_max : G.degree v = maxDeg G := hv_eq.symm
+/-- **Strict Resolution of Table 1 Conjecture #29 at Every Vertex of Maximum Degree (`arXiv:2611.03879v2`)**:
+For every connected graph `G` on `n ≥ 2` vertices and every vertex `v` satisfying
+`G.degree v = maxDeg G`, we have `0 < τ_v` and `λ₂(G) < R(G) + log(τ_v)`. -/
+theorem table1_conj29_of_degree_eq_maxDeg (h2 : 2 ≤ n) (hc : G.Connected)
+    {v : Fin n} (hv_max : G.degree v = maxDeg G) :
+    0 < tau G v ∧ lambda2 G < randic G + Real.log (tau G v) := by
   let D : ℝ := (maxDeg G : ℝ)
   have hD_ge1 : 1 ≤ D := by
     have hd := degree_pos_of_connected G h2 hc v
@@ -1030,7 +1028,7 @@ theorem table1_conj29_exists_vertex (h2 : 2 ≤ n) (hc : G.Connected) :
   have htau_pos : 0 < tau G v := by
     rw [htau_eq]
     exact div_pos hD_pos hnD_pos
-  refine ⟨v, htau_pos, ?_⟩
+  refine ⟨htau_pos, ?_⟩
   have hlog_inv : Real.log (tau G v) = -Real.log (((n : ℝ) - D) / D) := by
     rw [htau_eq, ← inv_div, Real.log_inv]
   rw [hlog_inv]
@@ -1098,6 +1096,12 @@ theorem table1_conj29_exists_vertex (h2 : 2 ≤ n) (hc : G.Connected) :
       have hstep3 : ((n : ℝ) - 1) / (2 * D) ≤ randic G - lambda2 G :=
         randic_sub_lambda2_ge_div_maxDeg_of_ne_top G h2 hc htop
       linarith
+
+theorem table1_conj29_exists_vertex (h2 : 2 ≤ n) (hc : G.Connected) :
+    ∃ v : Fin n, 0 < tau G v ∧ lambda2 G < randic G + Real.log (tau G v) := by
+  have hne : (Finset.univ : Finset (Fin n)).Nonempty := ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
+  obtain ⟨v, _, hv_eq⟩ := Finset.exists_mem_eq_sup Finset.univ hne (fun w => G.degree w)
+  exact ⟨v, table1_conj29_of_degree_eq_maxDeg G h2 hc hv_eq.symm⟩
 
 theorem table1_conj29_strict (h2 : 2 ≤ n) (hc : G.Connected) :
     lambda2 G <

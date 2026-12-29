@@ -316,20 +316,28 @@ fn main() {
                 conj37_eq_count += 1;
             }
 
-            // 11. Positive regime of Conjecture #38: rad <= 2 => n - 1 <= l1^{2 + rad}
+            // 11. Positive regime of Conjecture #38: rad <= 2 => n - 1 <= l1^{2 + rad} (equality iff n == 2)
             if rad <= 2 {
+                let rhs38 = l1.powi((2 + rad) as i32);
                 assert!(
-                    ((n - 1) as f64) <= l1.powi((2 + rad) as i32) + 1e-9,
+                    ((n - 1) as f64) <= rhs38 + 1e-9,
                     "Conj #38 rad<=2 failed at n={n}, mask={mask}"
                 );
+                let eq38 = (rhs38 - ((n - 1) as f64)).abs() < 1e-7;
+                assert_eq!(eq38, n == 2, "Conj #38 rad<=2 equality mismatch at n={n}");
             }
 
-            // 12. Positive regime of Conjecture #39: rad == 1 or (tree and rad == 2) => R <= l1^{1 + rad}
+            // 12. Positive regime of Conjecture #39: rad == 1 (eq iff n == 2) or (tree and rad == 2) => R <= l1^{1 + rad}
             if rad == 1 || (is_tree && rad == 2) {
+                let rhs39 = l1.powi((1 + rad) as i32);
                 assert!(
-                    randic <= l1.powi((1 + rad) as i32) + 1e-9,
+                    randic <= rhs39 + 1e-9,
                     "Conj #39 positive regime failed at n={n}, mask={mask}"
                 );
+                if rad == 1 {
+                    let eq39 = (rhs39 - randic).abs() < 1e-7;
+                    assert_eq!(eq39, n == 2, "Conj #39 rad==1 equality mismatch at n={n}");
+                }
             }
         }
     }
