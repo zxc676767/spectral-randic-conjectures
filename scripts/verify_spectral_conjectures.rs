@@ -1,13 +1,14 @@
 //! Standalone Computational & Exact Rational/Algebraic Verification Suite for:
-//! "Induced-Path Interlacing, Doubly Nonnegative Square-Energy Bounds, and Resolutions
-//!  of Nine Open Spectral-Metric Graph Conjectures"
+//! "Unconditional Formalization of Doubly Nonnegative Matrix Inequalities, Graph Square Energies,
+//!  and Sharp Radial Phase Transitions in Spectral Graph Theory"
 //!
 //! Verifies:
 //! 1. Exhaustive verification across ALL connected graphs of orders 2 <= n <= 7 of:
 //!    - Positive/Negative Square-Energy Theorem: min(s^+(G), s^-(G)) >= n - 1
 //!    - Strengthened Spectral-Randic Gap: R(G) - lambda_2(G) > max(1, (n - 1)/(2 * Delta(G))) for G != K_n
 //!    - Sharp Radius-Second-Eigenvalue Theorem: rad(G) >= 2 => lambda_2(G) >= 2 * cos(pi / rad(G))
-//!    - Open Conjectures #4, #6, #7, #8, #9, #29, #37 of Duhamel-Cazenave Table 1 (arXiv:2611.03879, Dec 2026)
+//!      (plus exact attainment on even cycles C_{2r} for 2 <= r <= 12)
+//!    - Open Conjectures #4, #6, #7, #8, #9, #29, #37 of Cazenave Table 1 (arXiv:2611.03879v2, Dec 2026)
 //!      including exact equality characterizations!
 //!    - Positive regimes of Conjecture #38 (rad <= 2) and Conjecture #39 (rad = 1, and trees with rad = 2).
 //! 2. Exact integer / rational Collatz-Wielandt & Randic certificate verification of the explicit
@@ -373,20 +374,55 @@ fn main() {
 
     // (A2) Conjecture #38 radius-3 boundary counterexample: T_3(125) (n = 1,968,876, rad = 3)
     // Certifies that Conjecture #38 already fails right at the phase-transition boundary rad = 3!
-    // Rational Collatz-Wielandt certificate for lambda_1(T_3(125)) < 181 / 10 = 18.1:
-    // With c = 181/10 and k = 125: (c - k/c)^2 = ((181^2 - 12500) / 1810)^2 = (20261 / 1810)^2,
-    // and 20261^2 = 410,508,121 > 409,512,500 = 125 * 1810^2!
-    // Meanwhile 181^5 = 194,264,244,901 < 196,887,500,000 = 10^5 * rk(L(T_3(125)))!
+    // Exact integer Collatz-Wielandt certificate (matching Lean's `table1_conj38_tree_counterexample_rad3`):
+    // w = (25_326_250, 3_667_241, 327_610, 18_100), c = 181 / 10 = 18.1:
     {
         let k: u128 = 125;
         let rk_lap: u128 = k + k.pow(2) + k.pow(3); // 1,968,875
+        let (w0, w1, w2, w3): (u128, u128, u128, u128) = (25_326_250, 3_667_241, 327_610, 18_100);
         assert_eq!(rk_lap, 1_968_875);
-        assert!(20_261u128.pow(2) > k * 1_810u128.pow(2));
+        assert_eq!(10 * (k * w1), 181 * w0);
+        assert!(10 * (w0 + k * w2) < 181 * w1);
+        assert_eq!(10 * (w1 + k * w3), 181 * w2);
+        assert_eq!(10 * w2, 181 * w3);
         assert!(rk_lap * 100_000 > 181u128.pow(5));
         println!(
-            "[PASS] Exact rational Collatz-Wielandt certificate for Conj #38 rad=3 boundary refutation T_3(125) (n = {}, rad = 3): rk(L) = {} > 1942642.44901 = (181/10)^5 > lambda_1^5!",
+            "[PASS] Exact integer Collatz-Wielandt certificate for Conj #38 rad=3 boundary refutation T_3(125) (n = {}, rad = 3): rk(L) = {} > 1942642.44901 = (181/10)^5 >= lambda_1^5!",
             rk_lap + 1,
             rk_lap
+        );
+    }
+
+    // (A3) Sharpness of Theorem A on even cycles C_{2r} (rad = r, lambda_2 = 2 cos(pi/r))
+    // and induced odd paths P_{2r-1} (rad = r - 1, lambda_2 = 2 cos(pi/r)) for 2 <= r <= 12:
+    {
+        for r in 2..=12usize {
+            let nc = 2 * r;
+            let mut adj_c = vec![vec![0u8; nc]; nc];
+            for i in 0..nc {
+                let j = (i + 1) % nc;
+                adj_c[i][j] = 1;
+                adj_c[j][i] = 1;
+            }
+            let (rad_c, _) = metric_invariants(&adj_c).unwrap();
+            let eigs_c = jacobi_eigenvalues(&adj_c);
+            let target = 2.0 * (PI / (r as f64)).cos();
+            assert_eq!(rad_c, r);
+            assert!((eigs_c[1] - target).abs() < 1e-10);
+
+            let np = 2 * r - 1;
+            let mut adj_p = vec![vec![0u8; np]; np];
+            for i in 0..(np - 1) {
+                adj_p[i][i + 1] = 1;
+                adj_p[i + 1][i] = 1;
+            }
+            let (rad_p, _) = metric_invariants(&adj_p).unwrap();
+            let eigs_p = jacobi_eigenvalues(&adj_p);
+            assert_eq!(rad_p, r - 1);
+            assert!((eigs_p[1] - target).abs() < 1e-10);
+        }
+        println!(
+            "[PASS] Verified Theorem A attainment on C_{{2r}} (rad = r, lambda_2 = 2 cos(pi/r)) and induced P_{{2r-1}} (rad = r - 1, lambda_2 = 2 cos(pi/r)) for 2 <= r <= 12!"
         );
     }
 

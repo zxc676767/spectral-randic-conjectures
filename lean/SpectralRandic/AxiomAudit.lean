@@ -43,6 +43,12 @@ namespace SpectralRandic
 /-- info: 'SpectralRandic.sharp_lambda2_radius_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms sharp_lambda2_radius_bound
 
+/-- info: 'SpectralRandic.oddPath_rad_and_lambda2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms oddPath_rad_and_lambda2
+
+/-- info: 'SpectralRandic.sharp_lambda2_radius_attained_evenCycle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms sharp_lambda2_radius_attained_evenCycle
+
 -- 3. Unconditional Conjecture S, AutoGraphiX #643, and Theorem B
 
 /--
@@ -115,6 +121,9 @@ info: 'SpectralRandic.lambda1_sq_add_lambda2_add_one_sq_lt_two_edges' depends on
 
 /-- info: 'SpectralRandic.table1_conj38_counterexample_rad4' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms table1_conj38_counterexample_rad4
+
+/-- info: 'SpectralRandic.table1_conj38_tree_counterexample_rad3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms table1_conj38_tree_counterexample_rad3
 
 /-- info: 'SpectralRandic.table1_conj38_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms table1_conj38_refuted

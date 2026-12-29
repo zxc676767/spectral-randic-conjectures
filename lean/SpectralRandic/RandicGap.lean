@@ -17,7 +17,7 @@ the Favaron–Mahéo–Saclé inequality `|E(G)| ≤ λ₁(G) R(G)`, and a stric
    for every connected non-complete graph `G` on `n ≥ 2` vertices,
    `R(G) - λ₂(G) ≥ max(1, (n - 1) / (2 λ₁(G))) ≥ max(1, (n - 1) / (2 Δ(G)))`;
 3. Unconditional proofs and complete equality characterizations for **six open conjectures**
-   from Table 1 of Duhamel and Cazenave (`arXiv:2611.03879`):
+   from Table 1 of Cazenave (`arXiv:2611.03879v2`):
    - **Conjecture #6** (`table1_conj6`, `table1_conj6_eq_iff`): `λ₂ ≤ R - 2 / dia`
      (equality iff `n = 2`, i.e. `G ≅ K₂`);
    - **Conjecture #7** (`table1_conj7_strict`, `table1_conj7`): `λ₂ < R - rad / dia` (always strict);

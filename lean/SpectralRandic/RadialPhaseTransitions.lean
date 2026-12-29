@@ -8,8 +8,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 /-!
 # Sharp Radial Phase Transitions and Refutations of Table 1 Conjectures #38 and #39
 
-This module resolves **Table 1 Conjectures #38 and #39** of Duhamel and Cazenave
-(*Lemmas and Conjectures in Spectral Graph Theory*, `arXiv:2611.03879`) in the negative by
+This module resolves **Table 1 Conjectures #38 and #39** of Cazenave
+(*Lemmas and Conjectures in Spectral Graph Theory*, `arXiv:2611.03879v2`) in the negative by
 establishing complete sharp radius phase-transition dichotomies for both inequalities:
 
 1. **Table 1 Conjecture #38** (`rk(L(G)) ≤ λ₁(G) ^ (2 + rad(G))`):
@@ -17,7 +17,9 @@ establishing complete sharp radius phase-transition dichotomies for both inequal
      with equality if and only if `n = 2` (`table1_conj38_rad_le_two_eq_iff`).
    - **Refuted by an explicit radial tree `T₄(26)` on `n = 475,255` vertices**
      (`table1_conj38_refuted`, `table1_conj38_counterexample_rad4`), where `rad = 4`,
-     `λ₁ = √78`, `λ₁⁶ = 474,552 < 475,254 = rk(L)`.
+     `λ₁ = √78`, `λ₁⁶ = 474,552 < 475,254 = rk(L)`, and **right at the critical boundary
+     `rad = 3` by `T₃(125)` on `n = 1,968,876` vertices** (`table1_conj38_tree_counterexample_rad3`),
+     where `λ₁ ≤ 181 / 10 = 18.1` and `λ₁⁵ ≤ 1,942,642.44901 < 1,968,875 = rk(L)`.
    - **False and unboundedly violated by trees at EVERY fixed radius `r ≥ 3`**
      (`table1_conj38_unbounded_for_all_rad_ge_three`).
 
@@ -1511,6 +1513,118 @@ theorem table1_conj38_counterexample_rad4 :
     norm_num
   rw [hrad, hrkLap_val]
   change (lambda1 G) ^ 6 < 475254
+  linarith
+
+/-- **Concrete Critical Radius-3 Tree Counterexample to Table 1 Conjecture #38
+(`T₃(125)` on `1,968,876` vertices)**:
+`radialTree 3 125` is a tree right at the sharp phase-transition boundary `rad = 3` with
+`λ₁ ≤ 181 / 10 = 18.1` and `rk(L) = 1,968,875 > 1,942,642.44901 = (181 / 10)⁵ ≥ λ₁ ^ (2 + rad)`. -/
+theorem table1_conj38_tree_counterexample_rad3 :
+    let G := radialTree 3 125
+    2 ≤ radialTreeOrder 3 125 ∧
+    G.IsTree ∧
+    rad G = 3 ∧
+    (lambda1 G) ^ (2 + rad G) < (rkLap G : ℝ) := by
+  intro G
+  have h2 : 2 ≤ radialTreeOrder 3 125 := two_le_radialTreeOrder (by decide) (by decide)
+  have htree : G.IsTree := isTree_radialTree 3 125 (by decide)
+  have hrad : rad G = 3 := rad_radialTree (by decide) (by decide)
+  refine ⟨h2, htree, hrad, ?_⟩
+  -- Integer Collatz–Wielandt vector `[25326250, 3667241, 327610, 18100]` by depth `0..3`
+  -- proves `lambda1 G ≤ 181 / 10`
+  let prof : ℕ → ℝ
+    | 0 => 25326250
+    | 1 => 3667241
+    | 2 => 327610
+    | _ => 18100
+  let w : Fin (radialTreeOrder 3 125) → ℝ := fun v => prof (layerOf 125 3 v.val)
+  have hw_pos : ∀ v, 0 < w v := by
+    intro v
+    dsimp only [w]
+    generalize hd : layerOf 125 3 v.val = d
+    have hle : d ≤ 3 := hd ▸ layerOf_le 125 3 v.val
+    rcases (by omega : d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3) with rfl | rfl | rfl | rfl <;>
+      dsimp [prof] <;> norm_num
+  have hl1_le : lambda1 G ≤ (181 / 10 : ℝ) := by
+    refine lambda1_le_of_mulVec_le G (by omega) htree.connected w hw_pos (181 / 10) fun u => ?_
+    rw [SimpleGraph.adjMatrix_mulVec_apply]
+    by_cases hu0 : u.val = 0
+    · have hueq : u = ⟨0, by simp [radialTreeOrder]⟩ := Fin.ext hu0
+      rw [hueq, neighborFinset_radialTree_root 2 125 (by decide)]
+      have hch : ∀ v ∈ childrenFinset 2 125 (by decide) ⟨0, by simp [radialTreeOrder]⟩
+          (by dsimp; linarith [radialTreeOrder_pos 2 125]),
+          w v = 3667241 := by
+        intro v hv
+        obtain ⟨hv_pos, hdiv⟩ := (mem_childrenFinset_iff (by decide) _ v _).mp hv
+        have hlay1 : layerOf 125 3 v.val = 1 := by
+          have hlay0 : layerOf 125 3 0 = 0 := rfl
+          rw [layerOf_parent (by decide) hv_pos v.isLt, hdiv, hlay0]
+        simp [w, prof, hlay1]
+      rw [Finset.sum_congr rfl hch, Finset.sum_const, card_childrenFinset, nsmul_eq_mul]
+      have hw0 : w ⟨0, by simp [radialTreeOrder]⟩ = 25326250 := by
+        have hlay0 : layerOf 125 3 0 = 0 := rfl
+        simp [w, prof, hlay0]
+      rw [hw0]
+      norm_num
+    · by_cases hu_int : u.val < radialTreeOrder 2 125
+      · have hu_pos : 0 < u.val := by omega
+        let d := layerOf 125 3 u.val
+        have hd_pos : 1 ≤ d := by
+          by_contra h0
+          have hd0 : d = 0 := by omega
+          exact hu0 ((layerOf_eq_zero_iff 3 u.val u.isLt).mp hd0)
+        have hd_le2 : d ≤ 2 := (layerOf_lt_iff (by decide) 2 u.val u.isLt).mpr hu_int
+        rw [neighborFinset_radialTree_internal 2 125 (by decide) u hu_pos hu_int,
+          Finset.sum_insert (parent_notMem_childrenFinset 2 125 (by decide) u hu_pos hu_int)]
+        let par : Fin (radialTreeOrder 3 125) :=
+          ⟨(u.val - 1) / 125, lt_trans (parent_lt_prev (by decide) hu_pos u.isLt)
+            (by simp [radialTreeOrder])⟩
+        have hpar_lay : layerOf 125 3 par.val = d - 1 := by
+          have hlay := layerOf_parent (by decide) hu_pos u.isLt
+          change d = layerOf 125 3 ((u.val - 1) / 125) + 1 at hlay
+          dsimp [par]
+          omega
+        have hch : ∀ v ∈ childrenFinset 2 125 (by decide) u hu_int,
+            w v = prof (d + 1) := by
+          intro v hv
+          obtain ⟨hv_pos, hdiv⟩ := (mem_childrenFinset_iff (by decide) u v hu_int).mp hv
+          have hv_lay : layerOf 125 3 v.val = d + 1 := by
+            rw [layerOf_parent (by decide) hv_pos v.isLt, hdiv]
+          simp [w, hv_lay]
+        change w par + ∑ x ∈ childrenFinset 2 125 (by decide) u hu_int, w x ≤ (181 / 10) * w u
+        rw [Finset.sum_congr rfl hch, Finset.sum_const, card_childrenFinset, nsmul_eq_mul]
+        have hw_par : w par = prof (d - 1) := by simp [w, hpar_lay]
+        have hwu : w u = prof d := rfl
+        rw [hw_par, hwu]
+        rcases (by omega : d = 1 ∨ d = 2) with hd | hd <;>
+          (rw [hd]; dsimp [prof]; norm_num)
+      · have hu_leaf : radialTreeOrder 2 125 ≤ u.val := by omega
+        have hu_pos : 0 < u.val := lt_of_lt_of_le (radialTreeOrder_pos 2 125) hu_leaf
+        have hd3 : layerOf 125 3 u.val = 3 := (layerOf_eq_max_iff (by decide) u.isLt).mpr hu_leaf
+        rw [neighborFinset_radialTree_leaf 2 125 (by decide) u hu_leaf, Finset.sum_singleton]
+        let par : Fin (radialTreeOrder 3 125) :=
+          ⟨(u.val - 1) / 125, lt_trans (parent_lt_prev (by decide) hu_pos u.isLt)
+            (by simp [radialTreeOrder])⟩
+        have hpar_lay : layerOf 125 3 par.val = 2 := by
+          have hlay := layerOf_parent (by decide) hu_pos u.isLt
+          dsimp [par]
+          omega
+        have hw_par : w par = 327610 := by simp [w, prof, hpar_lay]
+        have hwu : w u = 18100 := by simp [w, prof, hd3]
+        change w par ≤ (181 / 10) * w u
+        rw [hw_par, hwu]
+        norm_num
+  have hl1_nn : 0 ≤ lambda1 G := le_of_lt (lambda1_pos G h2 htree.connected)
+  have hpow_le : (lambda1 G) ^ 5 ≤ (194264244901 / 100000 : ℝ) := by
+    calc (lambda1 G) ^ 5 ≤ (181 / 10 : ℝ) ^ 5 := pow_le_pow_left₀ hl1_nn hl1_le 5
+      _ = 194264244901 / 100000 := by norm_num
+  have hrkLap_val : (rkLap G : ℝ) = 1968875 := by
+    rw [rkLap_eq_sub_one G htree.connected]
+    have hN : radialTreeOrder 3 125 = 1968876 := by norm_num [radialTreeOrder]
+    rw [hN]
+    norm_num
+  rw [hrad, hrkLap_val]
+  change (lambda1 G) ^ 5 < 1968875
   linarith
 
 /-- **Refutation of Table 1 Conjecture #38 (`arXiv:2611.03879`)**. -/

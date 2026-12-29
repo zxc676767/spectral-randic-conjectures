@@ -16,10 +16,14 @@ This module proves:
 2. **Adjacency-Rank Lower Bounds from Radius**:
    - `two_mul_rad_sub_one_le_rkA`: `2 * (rad G - 1) ≤ rkA G` for all connected graphs (`n ≥ 2`);
    - `five_le_rkA_of_three_le_rad`: `5 ≤ rkA G` whenever `3 ≤ rad G` (eliminating rank `4` at `rad = 3`).
-3. **Theorem A (`sharp_lambda2_radius_bound`, New General Spectral–Metric Theorem)**:
+3. **Theorem A (`sharp_lambda2_radius_bound`, New General Spectral–Metric Theorem) & Exact Sharpness**:
    For every connected graph `G` on `n ≥ 2` vertices with `rad G ≥ 2`,
    `2 * Real.cos (Real.pi / (rad G : ℝ)) ≤ lambda2 G`.
-   This bound is sharp on all odd paths `P_{2r-1}` and even cycles `C_{2r}`.
+   We formally prove both the exact second eigenvalue of the induced odd path `P_{2r-1}`
+   (`oddPath_rad_and_lambda2`: `rad (oddPath r) = r - 1` and `lambda2 (oddPath r) = 2 cos(π / r)`)
+   and exact attainment of Theorem A at every radius `r ≥ 2` on the even cycle `C_{2r}`
+   (`sharp_lambda2_radius_attained_evenCycle`: `rad (evenCycle r) = r` and
+   `lambda2 (evenCycle r) = 2 cos(π / rad(evenCycle r))`).
 4. **Resolution and Equality Characterization of Table 1 Conjecture #4 (`arXiv:2611.03879`)**:
    - `table1_conj4`: `(rad G : ℝ) ≤ 1 + (Real.sqrt (rkA G)) ^ (lambda2 G)` for all connected `G` (`n ≥ 2`);
    - `table1_conj4_eq_iff`: equality holds if and only if `rad G = 2 ∧ lambda2 G = 0`
@@ -873,6 +877,740 @@ theorem sharp_lambda2_radius_bound {n : ℕ} (G : SimpleGraph (Fin n)) [Decidabl
   have hnn : 0 ≤ 2 * (Real.cos θ₁ - Real.cos θ₂) * α ^ 2 * (y₁ ⬝ᵥ y₁) :=
     mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr hcos_le)) (sq_nonneg α)) hy₁_nn
   linarith
+
+/-! ### Sharpness of Theorem A: Exact Spectra and Radii of `oddPath r` (`P_{2r-1}`) and `evenCycle r` (`C_{2r}`) -/
+
+/-- Upper Courant–Fischer bound for `λ₂(G)`: if `xᵀ A x ≤ c ‖x‖²` holds on the orthogonal complement
+of a single vector `w₀`, then `lambda2 G ≤ c`. -/
+lemma lambda2_le_of_orth_single {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (h2 : 2 ≤ n) (w₀ : Fin n → ℝ) (c : ℝ)
+    (hquad : ∀ x : Fin n → ℝ, w₀ ⬝ᵥ x = 0 →
+      x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) ≤ c * (x ⬝ᵥ x)) :
+    lambda2 G ≤ c := by
+  let e₀ : Fin n → ℝ := (adjEigvec G ⟨0, by omega⟩).ofLp
+  let e₁ : Fin n → ℝ := (adjEigvec G ⟨1, by omega⟩).ofLp
+  let α₀ : ℝ := w₀ ⬝ᵥ e₀
+  let α₁ : ℝ := w₀ ⬝ᵥ e₁
+  let a : ℝ := if α₀ = 0 ∧ α₁ = 0 then 1 else α₁
+  let b : ℝ := if α₀ = 0 ∧ α₁ = 0 then 0 else -α₀
+  let x : Fin n → ℝ := a • e₀ + b • e₁
+  have hx_orth : w₀ ⬝ᵥ x = 0 := by
+    simp only [x, dotProduct_add, dotProduct_smul, smul_eq_mul]
+    change a * α₀ + b * α₁ = 0
+    by_cases h0 : α₀ = 0 ∧ α₁ = 0
+    · simp [a, b, h0]
+    · simp [a, b, h0]; ring
+  have he00 : e₀ ⬝ᵥ e₀ = 1 := by
+    simpa [e₀] using adjEigvec_dotProduct G ⟨0, by omega⟩ ⟨0, by omega⟩
+  have he11 : e₁ ⬝ᵥ e₁ = 1 := by
+    simpa [e₁] using adjEigvec_dotProduct G ⟨1, by omega⟩ ⟨1, by omega⟩
+  have he01 : e₀ ⬝ᵥ e₁ = 0 := by
+    have hne : (⟨0, by omega⟩ : Fin n) ≠ ⟨1, by omega⟩ := fun h => by
+      simpa using congrArg Fin.val h
+    simpa [e₀, e₁, hne] using adjEigvec_dotProduct G ⟨0, by omega⟩ ⟨1, by omega⟩
+  have he10 : e₁ ⬝ᵥ e₀ = 0 := by rw [dotProduct_comm, he01]
+  have hx_norm : x ⬝ᵥ x = a ^ 2 + b ^ 2 := by
+    simp only [x, add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul,
+      smul_eq_mul, he00, he11, he01, he10]
+    ring
+  have hx_pos : 0 < x ⬝ᵥ x := by
+    rw [hx_norm]
+    by_cases h0 : α₀ = 0 ∧ α₁ = 0
+    · simp [a, b, h0]
+    · simp only [a, b, h0, ↓reduceIte]
+      rcases not_and_or.mp h0 with h1 | h2'
+      · have : 0 < (-α₀) ^ 2 := sq_pos_of_ne_zero (neg_ne_zero.mpr h1)
+        linarith [sq_nonneg α₁]
+      · have : 0 < α₁ ^ 2 := sq_pos_of_ne_zero h2'
+        linarith [sq_nonneg (-α₀)]
+  have hAx : G.adjMatrix ℝ *ᵥ x = (a * lambda1 G) • e₀ + (b * lambda2 G) • e₁ := by
+    simp only [x, Matrix.mulVec_add, Matrix.mulVec_smul]
+    have hm0 : G.adjMatrix ℝ *ᵥ e₀ = (lambda1 G) • e₀ := by
+      rw [lambda1_eq G (by omega)]
+      exact mulVec_adjEigvec G ⟨0, by omega⟩
+    have hm1 : G.adjMatrix ℝ *ᵥ e₁ = (lambda2 G) • e₁ := by
+      rw [lambda2_eq G (by omega)]
+      exact mulVec_adjEigvec G ⟨1, by omega⟩
+    rw [hm0, hm1, smul_smul, smul_smul]
+  have hx_quad : x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) = a ^ 2 * lambda1 G + b ^ 2 * lambda2 G := by
+    rw [hAx]
+    simp only [x, add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul,
+      smul_eq_mul, he00, he11, he01, he10]
+    ring
+  have hge : lambda2 G * (x ⬝ᵥ x) ≤ x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) := by
+    rw [hx_norm, hx_quad]
+    have hl21 : lambda2 G ≤ lambda1 G := lambda2_le_lambda1 G h2
+    nlinarith [sq_nonneg a]
+  exact le_of_mul_le_mul_right (hge.trans (hquad x hx_orth)) hx_pos
+
+/-- Eigenvectors of a real symmetric matrix corresponding to distinct eigenvalues are orthogonal. -/
+lemma orth_of_symm_mulVec_ne {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (hA : Aᵀ = A)
+    {u w : Fin N → ℝ} {μ₁ μ₂ : ℝ} (hμ : μ₁ ≠ μ₂)
+    (hu : A *ᵥ u = μ₁ • u) (hw : A *ᵥ w = μ₂ • w) :
+    u ⬝ᵥ w = 0 := by
+  have h1 : (A *ᵥ u) ⬝ᵥ w = μ₁ * (u ⬝ᵥ w) := by rw [hu, smul_dotProduct, smul_eq_mul]
+  have h2 : u ⬝ᵥ (A *ᵥ w) = μ₂ * (u ⬝ᵥ w) := by rw [hw, dotProduct_smul, smul_eq_mul]
+  have h3 : (A *ᵥ u) ⬝ᵥ w = u ⬝ᵥ (A *ᵥ w) := by
+    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hA, dotProduct_comm]
+  have hsub : (μ₁ - μ₂) * (u ⬝ᵥ w) = 0 := by linarith
+  exact (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hμ)
+
+/-- If `v : Fin N → (Fin N → ℝ)` are `N` nonzero pairwise-orthogonal eigenvectors of `A` with
+eigenvalues `μ k`, and `μ k ≤ c` for all `k ≠ k₀`, then `xᵀ A x ≤ c ‖x‖²` for every `x` orthogonal
+to `v k₀`. -/
+lemma quad_le_of_orth_eigenbasis {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
+    (v : Fin N → (Fin N → ℝ)) (μ : Fin N → ℝ)
+    (hv_ne : ∀ k : Fin N, v k ≠ 0)
+    (hv_orth : ∀ j k : Fin N, j ≠ k → v j ⬝ᵥ v k = 0)
+    (hv_eig : ∀ k : Fin N, A *ᵥ v k = (μ k) • v k)
+    (k₀ : Fin N) (c : ℝ) (hμ_le : ∀ k : Fin N, k ≠ k₀ → μ k ≤ c)
+    (x : Fin N → ℝ) (hx0 : v k₀ ⬝ᵥ x = 0) :
+    x ⬝ᵥ (A *ᵥ x) ≤ c * (x ⬝ᵥ x) := by
+  let T : (Fin N → ℝ) →ₗ[ℝ] (Fin N → ℝ) :=
+    { toFun := fun α => ∑ k : Fin N, (α k) • v k
+      map_add' := fun α β => by
+        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+      map_smul' := fun r α => by
+        simp only [Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply, Finset.smul_sum] }
+  have hv_pos : ∀ j : Fin N, 0 < v j ⬝ᵥ v j := by
+    intro j
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp (hv_ne j)
+    exact lt_of_lt_of_le (mul_self_pos.mpr hi)
+      (Finset.single_le_sum (fun l _ => mul_self_nonneg (v j l)) (Finset.mem_univ i))
+  have hdot_T : ∀ (j : Fin N) (α : Fin N → ℝ), v j ⬝ᵥ T α = α j * (v j ⬝ᵥ v j) := by
+    intro j α
+    simp only [T, LinearMap.coe_mk, AddHom.coe_mk, dotProduct_sum, dotProduct_smul, smul_eq_mul]
+    rw [Finset.sum_eq_single j]
+    · intro k _ hkj
+      rw [hv_orth j k hkj.symm, mul_zero]
+    · intro hj; exact (hj (Finset.mem_univ j)).elim
+  have hinj : Function.Injective T := by
+    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    intro α hα
+    ext j
+    have h0 : v j ⬝ᵥ T α = 0 := by rw [LinearMap.mem_ker.mp hα, dotProduct_zero]
+    rw [hdot_T] at h0
+    exact (mul_eq_zero.mp h0).resolve_right (ne_of_gt (hv_pos j))
+  have hsurj : Function.Surjective T := LinearMap.injective_iff_surjective.mp hinj
+  obtain ⟨α, rfl⟩ := hsurj x
+  have hα0 : α k₀ = 0 := by
+    rw [hdot_T] at hx0
+    exact (mul_eq_zero.mp hx0).resolve_right (ne_of_gt (hv_pos k₀))
+  have hAT : A *ᵥ T α = T (fun k => α k * μ k) := by
+    simp only [T, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mulVec_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Matrix.mulVec_smul, hv_eig k, smul_smul]
+  have hnorm_T : T α ⬝ᵥ T α = ∑ j : Fin N, (α j) ^ 2 * (v j ⬝ᵥ v j) := by
+    change (∑ j : Fin N, (α j) • v j) ⬝ᵥ T α = _
+    rw [sum_dotProduct]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [smul_dotProduct, smul_eq_mul, hdot_T j α]
+    ring
+  have hquad_T : T α ⬝ᵥ (A *ᵥ T α) = ∑ j : Fin N, μ j * ((α j) ^ 2 * (v j ⬝ᵥ v j)) := by
+    rw [hAT]
+    change (∑ j : Fin N, (α j) • v j) ⬝ᵥ T (fun k => α k * μ k) = _
+    rw [sum_dotProduct]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [smul_dotProduct, smul_eq_mul, hdot_T j (fun k => α k * μ k)]
+    ring
+  rw [hquad_T, hnorm_T, Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ => ?_
+  by_cases hj : j = k₀
+  · subst hj; simp [hα0]
+  · exact mul_le_mul_of_nonneg_right (hμ_le j hj)
+      (mul_nonneg (sq_nonneg _) (le_of_lt (hv_pos j)))
+
+/-- The odd path graph `P_{2r - 1}` on `Fin (2 * r - 1)` vertices (`0 - 1 - ⋯ - (2r - 2)`),
+which appears as an induced subgraph in every connected graph of radius `r` by `erdos_saks_sos`. -/
+def oddPath (r : ℕ) : SimpleGraph (Fin (2 * r - 1)) where
+  Adj i j := i.val + 1 = j.val ∨ j.val + 1 = i.val
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun _ h => by omega⟩
+
+instance (r : ℕ) : DecidableRel (oddPath r).Adj := by
+  intro i j
+  unfold oddPath
+  infer_instance
+
+lemma exists_walk_oddPath_of_le {r : ℕ} :
+    ∀ (d : ℕ) (i j : Fin (2 * r - 1)), j.val = i.val + d →
+      ∃ p : (oddPath r).Walk i j, p.length = d
+  | 0, i, j, hd => by
+    have hij : i = j := Fin.ext (by omega)
+    subst hij
+    exact ⟨SimpleGraph.Walk.nil, rfl⟩
+  | d + 1, i, j, hd => by
+    let j' : Fin (2 * r - 1) := ⟨i.val + d, by omega⟩
+    obtain ⟨p', hp'⟩ := exists_walk_oddPath_of_le d i j' rfl
+    have hadj : (oddPath r).Adj j' j := Or.inl (by dsimp [j']; omega)
+    exact ⟨p'.concat hadj, by rw [SimpleGraph.Walk.length_concat, hp']⟩
+
+lemma connected_oddPath {r : ℕ} (hr1 : 1 ≤ r) : (oddPath r).Connected := by
+  let v₀ : Fin (2 * r - 1) := ⟨0, by omega⟩
+  have : Nonempty (Fin (2 * r - 1)) := ⟨v₀⟩
+  refine ⟨fun u v => ?_⟩
+  obtain ⟨pu, _⟩ := exists_walk_oddPath_of_le u.val v₀ u (by simp [v₀])
+  obtain ⟨pv, _⟩ := exists_walk_oddPath_of_le v.val v₀ v (by simp [v₀])
+  exact pu.reachable.symm.trans pv.reachable
+
+lemma dist_oddPath {r : ℕ} (hr1 : 1 ≤ r) (i j : Fin (2 * r - 1)) :
+    (oddPath r).dist i j = (i.val - j.val) + (j.val - i.val) := by
+  apply le_antisymm
+  · by_cases hij : i.val ≤ j.val
+    · obtain ⟨p, hp⟩ := exists_walk_oddPath_of_le (j.val - i.val) i j (by omega)
+      calc (oddPath r).dist i j ≤ p.length := SimpleGraph.dist_le p
+        _ = (i.val - j.val) + (j.val - i.val) := by omega
+    · obtain ⟨p, hp⟩ := exists_walk_oddPath_of_le (i.val - j.val) j i (by omega)
+      calc (oddPath r).dist i j ≤ p.reverse.length := SimpleGraph.dist_le p.reverse
+        _ = (i.val - j.val) + (j.val - i.val) := by rw [SimpleGraph.Walk.length_reverse]; omega
+  · obtain ⟨p, hp⟩ := (connected_oddPath hr1).exists_walk_length_eq_dist i j
+    have hwalk : ∀ {u v : Fin (2 * r - 1)} (q : (oddPath r).Walk u v),
+        (u.val - v.val) + (v.val - u.val) ≤ q.length := by
+      intro u v q
+      induction q with
+      | nil => simp
+      | @cons a b c hadj _ ih =>
+        have hadj' : a.val + 1 = b.val ∨ b.val + 1 = a.val := hadj
+        simp only [SimpleGraph.Walk.length_cons]
+        rcases hadj' with hab | hba <;> omega
+    exact (hwalk p).trans hp.le
+
+/-- **Exact Metric and Second Eigenvalue of the Induced Odd Path `oddPath r` (`P_{2r - 1}`)**:
+For every `r ≥ 2`, `oddPath r` is connected of radius `r - 1` and satisfies
+`lambda2 (oddPath r) = 2 * Real.cos (Real.pi / r)`. -/
+theorem oddPath_rad_and_lambda2 {r : ℕ} (hr2 : 2 ≤ r) :
+    (oddPath r).Connected ∧
+    rad (oddPath r) = r - 1 ∧
+    lambda2 (oddPath r) = 2 * Real.cos (Real.pi / (r : ℝ)) := by
+  have hr1 : 1 ≤ r := by omega
+  have hconn : (oddPath r).Connected := connected_oddPath hr1
+  -- 1. `rad (oddPath r) = r - 1`
+  have hrad : rad (oddPath r) = r - 1 := by
+    let c : Fin (2 * r - 1) := ⟨r - 1, by omega⟩
+    have hecc_c : ecc (oddPath r) c = r - 1 := by
+      apply le_antisymm
+      · refine Finset.sup_le fun w _ => ?_
+        rw [dist_oddPath hr1 c w]
+        dsimp [c]; omega
+      · let v₀ : Fin (2 * r - 1) := ⟨0, by omega⟩
+        calc r - 1 = (oddPath r).dist c v₀ := by rw [dist_oddPath hr1 c v₀]; dsimp [c, v₀]; omega
+          _ ≤ ecc (oddPath r) c := dist_le_ecc (oddPath r) c v₀
+    apply le_antisymm
+    · exact (rad_le_ecc (oddPath r) c).trans hecc_c.le
+    · have hne : (Finset.univ : Finset (Fin (2 * r - 1))).Nonempty := ⟨c, Finset.mem_univ c⟩
+      simp only [rad, hne, ↓reduceDIte]
+      refine Finset.le_inf' hne _ fun u _ => ?_
+      by_cases hu : u.val ≤ r - 1
+      · let vlast : Fin (2 * r - 1) := ⟨2 * r - 2, by omega⟩
+        calc r - 1 ≤ (oddPath r).dist u vlast := by
+              rw [dist_oddPath hr1 u vlast]; dsimp [vlast]; omega
+          _ ≤ ecc (oddPath r) u := dist_le_ecc (oddPath r) u vlast
+      · let v₀ : Fin (2 * r - 1) := ⟨0, by omega⟩
+        calc r - 1 ≤ (oddPath r).dist u v₀ := by
+              rw [dist_oddPath hr1 u v₀]; dsimp [v₀]; omega
+          _ ≤ ecc (oddPath r) u := dist_le_ecc (oddPath r) u v₀
+  -- 2. `lambda2 (oddPath r) = 2 * Real.cos (Real.pi / r)`
+  have hl2 : lambda2 (oddPath r) = 2 * Real.cos (Real.pi / (r : ℝ)) := by
+    have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast (by omega : 0 < r)
+    let φ : Fin (2 * r - 1) → ℝ :=
+      fun k => (((k.val + 1 : ℕ) : ℝ) * Real.pi) / (2 * (r : ℝ))
+    let u : Fin (2 * r - 1) → (Fin (2 * r - 1) → ℝ) :=
+      fun k a => Real.sin (((a.val + 1 : ℕ) : ℝ) * φ k)
+    let μ : Fin (2 * r - 1) → ℝ := fun k => 2 * Real.cos (φ k)
+    have hφ_bounds : ∀ k : Fin (2 * r - 1), 0 < φ k ∧ φ k < Real.pi := by
+      intro k
+      have hk_lt : ((k.val + 1 : ℕ) : ℝ) < 2 * (r : ℝ) := by
+        exact_mod_cast (by have := k.isLt; omega : k.val + 1 < 2 * r)
+      have hk_pos : (0 : ℝ) < ((k.val + 1 : ℕ) : ℝ) := by positivity
+      refine ⟨div_pos (mul_pos hk_pos Real.pi_pos) (by linarith), ?_⟩
+      rw [div_lt_iff₀ (by linarith)]
+      nlinarith [Real.pi_pos]
+    have hu_eig : ∀ k : Fin (2 * r - 1),
+        (oddPath r).adjMatrix ℝ *ᵥ u k = (μ k) • u k := by
+      intro k
+      have hsin_end : Real.sin ((2 * (r : ℝ)) * φ k) = 0 := by
+        have hmul : (2 * (r : ℝ)) * φ k = ((k.val + 1 : ℕ) : ℝ) * Real.pi := by
+          simp only [φ]; field_simp [ne_of_gt hr_pos]
+        rw [hmul]
+        exact Real.sin_nat_mul_pi (k.val + 1)
+      ext a
+      rw [SimpleGraph.adjMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul]
+      have hsum : (∑ b ∈ (oddPath r).neighborFinset a, u k b) =
+          ∑ b : Fin (2 * r - 1),
+            if a.val + 1 = b.val ∨ b.val + 1 = a.val then u k b else 0 := by
+        rw [← Finset.sum_filter]
+        congr 1; ext b
+        rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+        simp [oddPath]
+      rw [hsum]
+      exact path_sine_row_sum hr2 hsin_end a
+    have hμ_strict : ∀ {j k : Fin (2 * r - 1)}, j < k → μ k < μ j := by
+      intro j k hjk
+      have hφ_lt : φ j < φ k := by
+        simp only [φ]
+        have hjlt : ((j.val + 1 : ℕ) : ℝ) < ((k.val + 1 : ℕ) : ℝ) := by
+          exact_mod_cast (by change j.val < k.val at hjk; omega : j.val + 1 < k.val + 1)
+        exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_right hjlt Real.pi_pos) (by linarith)
+      have hcos_lt : Real.cos (φ k) < Real.cos (φ j) :=
+        Real.strictAntiOn_cos
+          ⟨le_of_lt (hφ_bounds j).1, le_of_lt (hφ_bounds j).2⟩
+          ⟨le_of_lt (hφ_bounds k).1, le_of_lt (hφ_bounds k).2⟩ hφ_lt
+      simp only [μ]; linarith
+    have hu_orth : ∀ j k : Fin (2 * r - 1), j ≠ k → u j ⬝ᵥ u k = 0 := by
+      intro j k hjk
+      have hμ_ne : μ j ≠ μ k := by
+        rcases lt_or_gt_of_ne hjk with hlt | hgt
+        · exact ne_of_gt (hμ_strict hlt)
+        · exact ne_of_lt (hμ_strict hgt)
+      exact orth_of_symm_mulVec_ne (SimpleGraph.transpose_adjMatrix _) hμ_ne (hu_eig j) (hu_eig k)
+    have hu_ne : ∀ k : Fin (2 * r - 1), u k ≠ 0 := by
+      intro k h0
+      let a₀ : Fin (2 * r - 1) := ⟨0, by omega⟩
+      have hval : u k a₀ = 0 := congrFun h0 a₀
+      have hpos : 0 < u k a₀ := by
+        simp only [u, a₀, zero_add, Nat.cast_one, one_mul]
+        exact Real.sin_pos_of_pos_of_lt_pi (hφ_bounds k).1 (hφ_bounds k).2
+      linarith
+    let k₀ : Fin (2 * r - 1) := ⟨0, by omega⟩
+    let k₁ : Fin (2 * r - 1) := ⟨1, by omega⟩
+    have hμ₁ : μ k₁ = 2 * Real.cos (Real.pi / (r : ℝ)) := by
+      simp only [μ, φ, k₁]
+      congr 2
+      push_cast
+      field_simp [ne_of_gt hr_pos]
+    apply le_antisymm
+    · -- Upper bound via `quad_le_of_orth_eigenbasis` + `lambda2_le_of_orth_single`
+      refine lambda2_le_of_orth_single (oddPath r) (by omega) (u k₀)
+        (2 * Real.cos (Real.pi / (r : ℝ))) fun x hx0 => ?_
+      refine quad_le_of_orth_eigenbasis ((oddPath r).adjMatrix ℝ) u μ hu_ne hu_orth hu_eig
+        k₀ (2 * Real.cos (Real.pi / (r : ℝ))) (fun k hk => ?_) x hx0
+      rw [← hμ₁]
+      have hk_ge1 : 1 ≤ k.val := by
+        by_contra hlt1
+        exact hk (Fin.ext (by dsimp [k₀]; omega))
+      rcases eq_or_lt_of_le hk_ge1 with heq1 | hgt1
+      · have hkeq : k = k₁ := Fin.ext heq1.symm
+        rw [hkeq]
+      · exact le_of_lt (hμ_strict (show k₁ < k from hgt1))
+    · -- Lower bound via `le_lambda2_of_orth_pair` on `(u k₀, u k₁)`
+      have hk01_ne : k₀ ≠ k₁ := fun h => by simpa [k₀, k₁] using congrArg Fin.val h
+      have horth01 : u k₀ ⬝ᵥ u k₁ = 0 := hu_orth k₀ k₁ hk01_ne
+      have horth10 : u k₁ ⬝ᵥ u k₀ = 0 := by rw [dotProduct_comm, horth01]
+      have hμ10 : μ k₁ ≤ μ k₀ := le_of_lt (hμ_strict (show k₀ < k₁ by simp [Fin.lt_def, k₀, k₁]))
+      rw [← hμ₁]
+      refine le_lambda2_of_orth_pair (oddPath r) (by omega) (u k₀) (u k₁)
+        (hu_ne k₀) (hu_ne k₁) horth01 (μ k₁) fun α β => ?_
+      have hA_lin : (oddPath r).adjMatrix ℝ *ᵥ (α • u k₀ + β • u k₁) =
+          (α * μ k₀) • u k₀ + (β * μ k₁) • u k₁ := by
+        rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+          hu_eig k₀, hu_eig k₁, smul_smul, smul_smul]
+      rw [hA_lin]
+      have hu0_nn : 0 ≤ u k₀ ⬝ᵥ u k₀ :=
+        Finset.sum_nonneg fun i _ => mul_self_nonneg (u k₀ i)
+      have hdiff :
+          (α • u k₀ + β • u k₁) ⬝ᵥ ((α * μ k₀) • u k₀ + (β * μ k₁) • u k₁) -
+            μ k₁ * ((α • u k₀ + β • u k₁) ⬝ᵥ (α • u k₀ + β • u k₁)) =
+          (μ k₀ - μ k₁) * α ^ 2 * (u k₀ ⬝ᵥ u k₀) := by
+        simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul,
+          smul_eq_mul, horth01, horth10]
+        ring
+      have hnn : 0 ≤ (μ k₀ - μ k₁) * α ^ 2 * (u k₀ ⬝ᵥ u k₀) :=
+        mul_nonneg (mul_nonneg (sub_nonneg.mpr hμ10) (sq_nonneg α)) hu0_nn
+      linarith
+  exact ⟨hconn, hrad, hl2⟩
+
+/-- The even cycle graph `C_{2r}` on `Fin (2 * r)` vertices (`r ≥ 2`). -/
+def evenCycle (r : ℕ) : SimpleGraph (Fin (2 * r)) where
+  Adj i j :=
+    2 ≤ r ∧
+    (i.val + 1 = j.val ∨ j.val + 1 = i.val ∨
+      (i.val = 0 ∧ j.val + 1 = 2 * r) ∨ (j.val = 0 ∧ i.val + 1 = 2 * r))
+  symm := ⟨fun _ _ h => ⟨h.1, by tauto⟩⟩
+  loopless := ⟨fun _ h => by omega⟩
+
+instance (r : ℕ) : DecidableRel (evenCycle r).Adj := by
+  intro i j
+  unfold evenCycle
+  infer_instance
+
+lemma exists_walk_evenCycle_forward {r : ℕ} (hr2 : 2 ≤ r) :
+    ∀ (d : ℕ) (i j : Fin (2 * r)), j.val = i.val + d →
+      ∃ p : (evenCycle r).Walk i j, p.length = d
+  | 0, i, j, hd => by
+    have hij : i = j := Fin.ext (by omega)
+    subst hij
+    exact ⟨SimpleGraph.Walk.nil, rfl⟩
+  | d + 1, i, j, hd => by
+    let j' : Fin (2 * r) := ⟨i.val + d, by omega⟩
+    obtain ⟨p', hp'⟩ := exists_walk_evenCycle_forward hr2 d i j' rfl
+    have hadj : (evenCycle r).Adj j' j := ⟨hr2, Or.inl (by dsimp [j']; omega)⟩
+    exact ⟨p'.concat hadj, by rw [SimpleGraph.Walk.length_concat, hp']⟩
+
+lemma connected_evenCycle {r : ℕ} (hr2 : 2 ≤ r) : (evenCycle r).Connected := by
+  let v₀ : Fin (2 * r) := ⟨0, by omega⟩
+  have : Nonempty (Fin (2 * r)) := ⟨v₀⟩
+  refine ⟨fun u v => ?_⟩
+  obtain ⟨pu, _⟩ := exists_walk_evenCycle_forward hr2 u.val v₀ u (by simp [v₀])
+  obtain ⟨pv, _⟩ := exists_walk_evenCycle_forward hr2 v.val v₀ v (by simp [v₀])
+  exact pu.reachable.symm.trans pv.reachable
+
+/-- Cyclic distance `min(|a - b|, 2r - |a - b|)` on `Fin (2 * r)`. -/
+def cycDist (r a b : ℕ) : ℕ :=
+  min ((a - b) + (b - a)) (2 * r - ((a - b) + (b - a)))
+
+lemma cycDist_walk_le {r : ℕ} {u v : Fin (2 * r)} (p : (evenCycle r).Walk u v) :
+    cycDist r u.val v.val ≤ p.length := by
+  induction p with
+  | nil => simp [cycDist]
+  | @cons a b c hadj _ ih =>
+    have ha := a.isLt
+    have hb := b.isLt
+    have hc := c.isLt
+    have hstep : cycDist r a.val c.val ≤ cycDist r b.val c.val + 1 := by
+      rcases hadj with ⟨_, hab | hba | ⟨ha0, hb1⟩ | ⟨hb0, ha1⟩⟩ <;>
+        simp only [cycDist] <;> omega
+    simp only [SimpleGraph.Walk.length_cons]
+    omega
+
+lemma rad_evenCycle {r : ℕ} (hr2 : 2 ≤ r) : rad (evenCycle r) = r := by
+  have hconn : (evenCycle r).Connected := connected_evenCycle hr2
+  have hecc : ∀ i : Fin (2 * r), ecc (evenCycle r) i = r := by
+    intro i
+    apply le_antisymm
+    · refine Finset.sup_le fun j _ => ?_
+      have hdist_le_of_le : ∀ {u v : Fin (2 * r)}, u.val ≤ v.val →
+          (evenCycle r).dist u v ≤ r := by
+        intro u v huv
+        by_cases hshort : v.val - u.val ≤ r
+        · obtain ⟨p, hp⟩ := exists_walk_evenCycle_forward hr2 (v.val - u.val) u v (by omega)
+          exact (SimpleGraph.dist_le p).trans (by omega)
+        · -- Wrap around: `v → (2r - 1) → 0 → u` has length `(2r - 1 - v) + 1 + u = 2r - (v - u) ≤ r`
+          let vlast : Fin (2 * r) := ⟨2 * r - 1, by omega⟩
+          let v₀ : Fin (2 * r) := ⟨0, by omega⟩
+          obtain ⟨p₁, hp₁⟩ :=
+            exists_walk_evenCycle_forward hr2 (2 * r - 1 - v.val) v vlast (by dsimp [vlast]; omega)
+          have hwrap : (evenCycle r).Adj vlast v₀ :=
+            ⟨hr2, Or.inr (Or.inr (Or.inr ⟨rfl, by dsimp [vlast]; omega⟩))⟩
+          obtain ⟨p₂, hp₂⟩ :=
+            exists_walk_evenCycle_forward hr2 u.val v₀ u (by simp [v₀])
+          let q := (p₁.concat hwrap).append p₂
+          calc (evenCycle r).dist u v = (evenCycle r).dist v u := SimpleGraph.dist_comm
+            _ ≤ q.length := SimpleGraph.dist_le q
+            _ ≤ r := by
+                simp only [q, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_concat,
+                  hp₁, hp₂]
+                omega
+      by_cases hij : i.val ≤ j.val
+      · exact hdist_le_of_le hij
+      · rw [SimpleGraph.dist_comm]
+        exact hdist_le_of_le (by omega)
+    · -- Antipodal vertex `j = (i + r) mod (2r)` is at cyclic distance `r`
+      let j : Fin (2 * r) := ⟨if i.val < r then i.val + r else i.val - r, by
+        split_ifs <;> omega⟩
+      obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist i j
+      have hcyc : cycDist r i.val j.val = r := by
+        dsimp [j, cycDist]
+        split_ifs <;> omega
+      have hge : r ≤ (evenCycle r).dist i j := by
+        have h1 := cycDist_walk_le p
+        omega
+      exact hge.trans (dist_le_ecc (evenCycle r) i j)
+  let v₀ : Fin (2 * r) := ⟨0, by omega⟩
+  have hne : (Finset.univ : Finset (Fin (2 * r))).Nonempty := ⟨v₀, Finset.mem_univ v₀⟩
+  simp only [rad, hne, ↓reduceDIte]
+  apply le_antisymm
+  · exact (Finset.inf'_le (ecc (evenCycle r)) (Finset.mem_univ v₀)).trans (hecc v₀).le
+  · refine Finset.le_inf' hne _ fun i _ => (hecc i).ge
+
+lemma cos_two_mul_nat_pi_sub (m : ℕ) (x : ℝ) :
+    Real.cos (2 * (m : ℝ) * Real.pi - x) = Real.cos x := by
+  induction m with
+  | zero => simp [Real.cos_neg]
+  | succ m ih =>
+    have hrew : 2 * ((m + 1 : ℕ) : ℝ) * Real.pi - x =
+        (2 * (m : ℝ) * Real.pi - x) + 2 * Real.pi := by push_cast; ring
+    rw [hrew, Real.cos_add_two_pi, ih]
+
+lemma sin_two_mul_nat_pi_sub (m : ℕ) (x : ℝ) :
+    Real.sin (2 * (m : ℝ) * Real.pi - x) = -Real.sin x := by
+  induction m with
+  | zero => simp [Real.sin_neg]
+  | succ m ih =>
+    have hrew : 2 * ((m + 1 : ℕ) : ℝ) * Real.pi - x =
+        (2 * (m : ℝ) * Real.pi - x) + 2 * Real.pi := by push_cast; ring
+    rw [hrew, Real.sin_add_two_pi, ih]
+
+/-- **Attainment / Sharpness of Theorem A (`sharp_lambda2_radius_attained_evenCycle`)**:
+For every integer `r ≥ 2`, the even cycle `evenCycle r` (`C_{2r}`) on `2 * r ≥ 4` vertices is
+connected of radius `rad (evenCycle r) = r` and achieves exact equality in Theorem A:
+`lambda2 (evenCycle r) = 2 * Real.cos (Real.pi / (rad (evenCycle r) : ℝ))`. -/
+theorem sharp_lambda2_radius_attained_evenCycle {r : ℕ} (hr2 : 2 ≤ r) :
+    2 ≤ 2 * r ∧
+    (evenCycle r).Connected ∧
+    rad (evenCycle r) = r ∧
+    lambda2 (evenCycle r) = 2 * Real.cos (Real.pi / (rad (evenCycle r) : ℝ)) := by
+  have h2 : 2 ≤ 2 * r := by omega
+  have hconn : (evenCycle r).Connected := connected_evenCycle hr2
+  have hrad : rad (evenCycle r) = r := rad_evenCycle hr2
+  refine ⟨h2, hconn, hrad, ?_⟩
+  rw [hrad]
+  apply le_antisymm
+  · -- Upper bound via the `2 * r` orthogonal Fourier modes of `C_{2r}`
+    have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast (by omega : 0 < r)
+    let mode : Fin (2 * r) → ℕ := fun k => if k.val ≤ r then k.val else k.val - r
+    let ang : ℕ → ℝ := fun m => ((m : ℝ) * Real.pi) / (r : ℝ)
+    let v : Fin (2 * r) → (Fin (2 * r) → ℝ) := fun k a =>
+      if k.val ≤ r then Real.cos ((a.val : ℝ) * ang k.val)
+      else Real.sin ((a.val : ℝ) * ang (k.val - r))
+    let μ : Fin (2 * r) → ℝ := fun k => 2 * Real.cos (ang (mode k))
+    -- Exact neighbor pair `{prev, next}` on `evenCycle r` (`2 * r ≥ 4`)
+    have hrow_sum : ∀ (f : Fin (2 * r) → ℝ) (a : Fin (2 * r)),
+        ((evenCycle r).adjMatrix ℝ *ᵥ f) a =
+          f ⟨if a.val = 0 then 2 * r - 1 else a.val - 1, by split_ifs <;> omega⟩ +
+          f ⟨if a.val + 1 = 2 * r then 0 else a.val + 1, by split_ifs <;> omega⟩ := by
+      intro f a
+      let prev : Fin (2 * r) := ⟨if a.val = 0 then 2 * r - 1 else a.val - 1, by split_ifs <;> omega⟩
+      let next : Fin (2 * r) := ⟨if a.val + 1 = 2 * r then 0 else a.val + 1, by split_ifs <;> omega⟩
+      have hne_pn : prev ≠ next := by
+        intro h
+        have hv := congrArg Fin.val h
+        dsimp [prev, next] at hv
+        split_ifs at hv <;> omega
+      have hnb : (evenCycle r).neighborFinset a = {prev, next} := by
+        ext b
+        rw [SimpleGraph.mem_neighborFinset, Finset.mem_insert, Finset.mem_singleton]
+        dsimp only [evenCycle, prev, next]
+        simp only [Fin.ext_iff]
+        have ha := a.isLt
+        have hb := b.isLt
+        split_ifs <;> omega
+      rw [SimpleGraph.adjMatrix_mulVec_apply, hnb, Finset.sum_pair hne_pn]
+    have hv_eig : ∀ k : Fin (2 * r),
+        (evenCycle r).adjMatrix ℝ *ᵥ v k = (μ k) • v k := by
+      intro k
+      ext a
+      rw [hrow_sum (v k) a, Pi.smul_apply, smul_eq_mul]
+      by_cases hkr : k.val ≤ r
+      · -- Cosine mode `m = k.val ≤ r`
+        let m := k.val
+        let φ := ang m
+        have h2rφ : (2 * (r : ℝ)) * φ = 2 * (m : ℝ) * Real.pi := by
+          simp only [φ, ang, m]; field_simp [ne_of_gt hr_pos]
+        simp only [v, μ, mode, hkr, ↓reduceIte]
+        by_cases ha0 : a.val = 0
+        · have hprev0 : (if a.val = 0 then 2 * r - 1 else a.val - 1) = 2 * r - 1 := by
+            simp [ha0]
+          have hnext0 : (if a.val + 1 = 2 * r then 0 else a.val + 1) = 1 := by
+            split_ifs <;> omega
+          rw [hprev0, hnext0, ha0]
+          simp only [Nat.cast_zero, zero_mul, Real.cos_zero, mul_one, Nat.cast_one, one_mul]
+          have harg : ((2 * r - 1 : ℕ) : ℝ) * ang k.val =
+              2 * (k.val : ℝ) * Real.pi - ang k.val := by
+            have hcast : ((2 * r - 1 : ℕ) : ℝ) = 2 * (r : ℝ) - 1 := by
+              rw [Nat.cast_sub (by omega : 1 ≤ 2 * r)]; push_cast; rfl
+            rw [hcast]; linarith [h2rφ]
+          rw [harg, cos_two_mul_nat_pi_sub]
+          ring
+        · by_cases halast : a.val + 1 = 2 * r
+          · simp only [ha0, halast, ↓reduceIte, Nat.cast_zero, zero_mul, Real.cos_zero]
+            have harg1 : ((a.val - 1 : ℕ) : ℝ) * ang k.val =
+                2 * (k.val : ℝ) * Real.pi - 2 * ang k.val := by
+              have hcast : ((a.val - 1 : ℕ) : ℝ) = 2 * (r : ℝ) - 2 := by
+                have h1 : a.val - 1 + 2 = 2 * r := by omega
+                have h1r : ((a.val - 1 : ℕ) : ℝ) + 2 = 2 * (r : ℝ) := by exact_mod_cast h1
+                linarith
+              rw [hcast]; linarith [h2rφ]
+            have harg2 : (a.val : ℝ) * ang k.val =
+                2 * (k.val : ℝ) * Real.pi - ang k.val := by
+              have hcast : (a.val : ℝ) = 2 * (r : ℝ) - 1 := by
+                have h1r : (a.val : ℝ) + 1 = 2 * (r : ℝ) := by exact_mod_cast halast
+                linarith
+              rw [hcast]; linarith [h2rφ]
+            rw [harg1, harg2, cos_two_mul_nat_pi_sub, cos_two_mul_nat_pi_sub, Real.cos_two_mul]
+            ring
+          · simp only [ha0, halast, ↓reduceIte]
+            have hc1 : ((a.val - 1 : ℕ) : ℝ) * ang k.val =
+                (a.val : ℝ) * ang k.val - ang k.val := by
+              rw [Nat.cast_sub (by omega : 1 ≤ a.val), Nat.cast_one]; ring
+            have hc2 : ((a.val + 1 : ℕ) : ℝ) * ang k.val =
+                (a.val : ℝ) * ang k.val + ang k.val := by push_cast; ring
+            rw [hc1, hc2, Real.cos_sub, Real.cos_add]
+            ring
+      · -- Sine mode `m = k.val - r` (`1 ≤ m ≤ r - 1`)
+        let m := k.val - r
+        let φ := ang m
+        have h2rφ : (2 * (r : ℝ)) * φ = 2 * (m : ℝ) * Real.pi := by
+          simp only [φ, ang, m]; field_simp [ne_of_gt hr_pos]
+        simp only [v, μ, mode, hkr, ↓reduceIte]
+        by_cases ha0 : a.val = 0
+        · have hprev0 : (if a.val = 0 then 2 * r - 1 else a.val - 1) = 2 * r - 1 := by
+            simp [ha0]
+          have hnext0 : (if a.val + 1 = 2 * r then 0 else a.val + 1) = 1 := by
+            split_ifs <;> omega
+          rw [hprev0, hnext0, ha0]
+          simp only [Nat.cast_zero, zero_mul, Real.sin_zero, mul_zero, Nat.cast_one, one_mul]
+          have harg : ((2 * r - 1 : ℕ) : ℝ) * ang (k.val - r) =
+              2 * ((k.val - r : ℕ) : ℝ) * Real.pi - ang (k.val - r) := by
+            have hcast : ((2 * r - 1 : ℕ) : ℝ) = 2 * (r : ℝ) - 1 := by
+              rw [Nat.cast_sub (by omega : 1 ≤ 2 * r)]; push_cast; rfl
+            rw [hcast]; linarith [h2rφ]
+          rw [harg, sin_two_mul_nat_pi_sub]
+          ring
+        · by_cases halast : a.val + 1 = 2 * r
+          · simp only [ha0, halast, ↓reduceIte, Nat.cast_zero, zero_mul, Real.sin_zero, add_zero]
+            have harg1 : ((a.val - 1 : ℕ) : ℝ) * ang (k.val - r) =
+                2 * ((k.val - r : ℕ) : ℝ) * Real.pi - 2 * ang (k.val - r) := by
+              have hcast : ((a.val - 1 : ℕ) : ℝ) = 2 * (r : ℝ) - 2 := by
+                have h1 : a.val - 1 + 2 = 2 * r := by omega
+                have h1r : ((a.val - 1 : ℕ) : ℝ) + 2 = 2 * (r : ℝ) := by exact_mod_cast h1
+                linarith
+              rw [hcast]; linarith [h2rφ]
+            have harg2 : (a.val : ℝ) * ang (k.val - r) =
+                2 * ((k.val - r : ℕ) : ℝ) * Real.pi - ang (k.val - r) := by
+              have hcast : (a.val : ℝ) = 2 * (r : ℝ) - 1 := by
+                have h1r : (a.val : ℝ) + 1 = 2 * (r : ℝ) := by exact_mod_cast halast
+                linarith
+              rw [hcast]; linarith [h2rφ]
+            rw [harg1, harg2, sin_two_mul_nat_pi_sub, sin_two_mul_nat_pi_sub, Real.sin_two_mul]
+            ring
+          · simp only [ha0, halast, ↓reduceIte]
+            have hc1 : ((a.val - 1 : ℕ) : ℝ) * ang (k.val - r) =
+                (a.val : ℝ) * ang (k.val - r) - ang (k.val - r) := by
+              rw [Nat.cast_sub (by omega : 1 ≤ a.val), Nat.cast_one]; ring
+            have hc2 : ((a.val + 1 : ℕ) : ℝ) * ang (k.val - r) =
+                (a.val : ℝ) * ang (k.val - r) + ang (k.val - r) := by push_cast; ring
+            rw [hc1, hc2, Real.sin_sub, Real.sin_add]
+            ring
+    have hang_mem : ∀ m ≤ r, ang m ∈ Set.Icc (0 : ℝ) Real.pi := by
+      intro m hm
+      have hm_le : (m : ℝ) ≤ (r : ℝ) := by exact_mod_cast hm
+      refine ⟨div_nonneg (mul_nonneg (Nat.cast_nonneg m) (le_of_lt Real.pi_pos)) (le_of_lt hr_pos), ?_⟩
+      rw [div_le_iff₀ hr_pos]
+      nlinarith [Real.pi_pos]
+    have hmode_le : ∀ k : Fin (2 * r), mode k ≤ r := by
+      intro k; dsimp [mode]; split_ifs <;> omega
+    -- Reversal involution on `Fin (2 * r)`: `0 ↦ 0` and `a ↦ 2 * r - a` for `a > 0`
+    let revC : Fin (2 * r) ≃ Fin (2 * r) :=
+      { toFun := fun a => ⟨if a.val = 0 then 0 else 2 * r - a.val, by split_ifs <;> omega⟩
+        invFun := fun a => ⟨if a.val = 0 then 0 else 2 * r - a.val, by split_ifs <;> omega⟩
+        left_inv := fun a => Fin.ext (by dsimp; split_ifs <;> omega)
+        right_inv := fun a => Fin.ext (by dsimp; split_ifs <;> omega) }
+    have hcos_sin_orth : ∀ m : ℕ,
+        (∑ a : Fin (2 * r),
+          Real.cos ((a.val : ℝ) * ang m) * Real.sin ((a.val : ℝ) * ang m)) = 0 := by
+      intro m
+      let term : Fin (2 * r) → ℝ :=
+        fun a => Real.cos ((a.val : ℝ) * ang m) * Real.sin ((a.val : ℝ) * ang m)
+      have hrev_eq : ∑ a : Fin (2 * r), term a = ∑ a : Fin (2 * r), term (revC a) :=
+        (Equiv.sum_comp revC term).symm
+      have hrev_neg : ∀ a : Fin (2 * r), term (revC a) = -term a := by
+        intro a
+        by_cases ha0 : a.val = 0
+        · simp [term, revC, ha0]
+        · dsimp [term, revC]
+          simp only [ha0, ↓reduceIte]
+          have harg : ((2 * r - a.val : ℕ) : ℝ) * ang m =
+              2 * (m : ℝ) * Real.pi - (a.val : ℝ) * ang m := by
+            have hcast : ((2 * r - a.val : ℕ) : ℝ) = 2 * (r : ℝ) - (a.val : ℝ) := by
+              rw [Nat.cast_sub (le_of_lt a.isLt)]; push_cast; rfl
+            have h2r : (2 * (r : ℝ)) * ang m = 2 * (m : ℝ) * Real.pi := by
+              simp only [ang]; field_simp [ne_of_gt hr_pos]
+            rw [hcast]; linarith [h2r]
+          rw [harg, cos_two_mul_nat_pi_sub, sin_two_mul_nat_pi_sub]
+          ring
+      have hsum_neg : ∑ a : Fin (2 * r), term (revC a) = -(∑ a : Fin (2 * r), term a) := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun a _ => hrev_neg a
+      change ∑ a : Fin (2 * r), term a = 0
+      linarith
+    have hv_orth : ∀ j k : Fin (2 * r), j ≠ k → v j ⬝ᵥ v k = 0 := by
+      intro j k hjk
+      by_cases hmode_eq : mode j = mode k
+      · -- Same mode `m`, `j ≠ k`: one is cosine (`≤ r`), the other is sine (`> r`)!
+        by_cases hjr : j.val ≤ r
+        · have hkr : ¬ (k.val ≤ r) := by
+            intro hkr'
+            have : j.val = k.val := by dsimp [mode] at hmode_eq; simp [hjr, hkr'] at hmode_eq; omega
+            exact hjk (Fin.ext this)
+          have hmk : k.val - r = j.val := by
+            dsimp [mode] at hmode_eq; simp [hjr, hkr] at hmode_eq; omega
+          simp only [dotProduct, v, hjr, hkr, ↓reduceIte, hmk]
+          exact hcos_sin_orth j.val
+        · have hkr : k.val ≤ r := by
+            by_contra hkr'
+            have : j.val = k.val := by
+              dsimp [mode] at hmode_eq; simp [hjr, hkr'] at hmode_eq; omega
+            exact hjk (Fin.ext this)
+          have hmj : j.val - r = k.val := by
+            dsimp [mode] at hmode_eq; simp [hjr, hkr] at hmode_eq; omega
+          rw [dotProduct_comm]
+          simp only [dotProduct, v, hjr, hkr, ↓reduceIte, hmj]
+          exact hcos_sin_orth k.val
+      · -- Distinct modes: distinct eigenvalues of symmetric matrix `(evenCycle r).adjMatrix ℝ`!
+        have hμ_ne : μ j ≠ μ k := by
+          rcases lt_or_gt_of_ne hmode_eq with hlt | hgt
+          · have hang_lt : ang (mode j) < ang (mode k) := by
+              simp only [ang]
+              have hm_lt : ((mode j : ℝ)) < (mode k : ℝ) := by exact_mod_cast hlt
+              exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_right hm_lt Real.pi_pos) hr_pos
+            have hcos_lt := Real.strictAntiOn_cos (hang_mem _ (hmode_le j))
+              (hang_mem _ (hmode_le k)) hang_lt
+            simp only [μ]; linarith
+          · have hang_lt : ang (mode k) < ang (mode j) := by
+              simp only [ang]
+              have hm_lt : ((mode k : ℝ)) < (mode j : ℝ) := by exact_mod_cast hgt
+              exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_right hm_lt Real.pi_pos) hr_pos
+            have hcos_lt := Real.strictAntiOn_cos (hang_mem _ (hmode_le k))
+              (hang_mem _ (hmode_le j)) hang_lt
+            simp only [μ]; linarith
+        exact orth_of_symm_mulVec_ne (SimpleGraph.transpose_adjMatrix _) hμ_ne (hv_eig j) (hv_eig k)
+    have hv_ne : ∀ k : Fin (2 * r), v k ≠ 0 := by
+      intro k h0
+      by_cases hkr : k.val ≤ r
+      · let a₀ : Fin (2 * r) := ⟨0, by omega⟩
+        have hval : v k a₀ = 0 := congrFun h0 a₀
+        simp [v, hkr, a₀] at hval
+      · let a₁ : Fin (2 * r) := ⟨1, by omega⟩
+        have hval : v k a₁ = 0 := congrFun h0 a₁
+        have hm_pos : (0 : ℝ) < ang (k.val - r) := by
+          simp only [ang]
+          have h1 : 1 ≤ k.val - r := by omega
+          have h1r : (0 : ℝ) < ((k.val - r : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < k.val - r)
+          exact div_pos (mul_pos h1r Real.pi_pos) hr_pos
+        have hm_lt : ang (k.val - r) < Real.pi := by
+          simp only [ang]
+          rw [div_lt_iff₀ hr_pos]
+          have hlt_r : ((k.val - r : ℕ) : ℝ) < (r : ℝ) := by
+            exact_mod_cast (by have := k.isLt; omega : k.val - r < r)
+          nlinarith [Real.pi_pos]
+        have hpos : 0 < v k a₁ := by
+          simp only [v, hkr, ↓reduceIte, a₁, Nat.cast_one, one_mul]
+          exact Real.sin_pos_of_pos_of_lt_pi hm_pos hm_lt
+        linarith
+    let k₀ : Fin (2 * r) := ⟨0, by omega⟩
+    refine lambda2_le_of_orth_single (evenCycle r) h2 (v k₀)
+      (2 * Real.cos (Real.pi / (r : ℝ))) fun x hx0 => ?_
+    refine quad_le_of_orth_eigenbasis ((evenCycle r).adjMatrix ℝ) v μ hv_ne hv_orth hv_eig
+      k₀ (2 * Real.cos (Real.pi / (r : ℝ))) (fun k hk => ?_) x hx0
+    have hmode_ge1 : 1 ≤ mode k := by
+      dsimp [mode]
+      split_ifs with hkr
+      · by_contra h0
+        exact hk (Fin.ext (by dsimp [k₀]; omega))
+      · omega
+    have hang_ge : Real.pi / (r : ℝ) ≤ ang (mode k) := by
+      simp only [ang]
+      have hm1 : (1 : ℝ) ≤ (mode k : ℝ) := by exact_mod_cast hmode_ge1
+      exact div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos]) (le_of_lt hr_pos)
+    have hcos_le : Real.cos (ang (mode k)) ≤ Real.cos (Real.pi / (r : ℝ)) :=
+      Real.cos_le_cos_of_nonneg_of_le_pi
+        (div_nonneg (le_of_lt Real.pi_pos) (le_of_lt hr_pos))
+        (hang_mem _ (hmode_le k)).2
+        hang_ge
+    simp only [μ]; linarith
+  · -- Lower bound follows directly from Theorem A (`sharp_lambda2_radius_bound`)!
+    have hthm := sharp_lambda2_radius_bound (evenCycle r) h2 hconn (by rw [hrad]; exact hr2)
+    rwa [hrad] at hthm
 
 end SharpLambda2RadiusBound
 

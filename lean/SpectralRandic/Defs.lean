@@ -20,7 +20,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 # Spectral, Metric, and Degree-Based Graph Invariants
 
 This module defines the graph invariants matching the formal specification of
-Duhamel and Cazenave (*Lemmas and Conjectures in Spectral Graph Theory*, `arXiv:2611.03879`)
+Cazenave (*Lemmas and Conjectures in Spectral Graph Theory*, `arXiv:2611.03879v2`)
 for simple graphs `G : SimpleGraph (Fin n)`:
 - Adjacency eigenvalues `adjEig G i` in nonincreasing order (`λ₁ ≥ λ₂ ≥ ⋯ ≥ λₙ`),
   with shortcuts `lambda1 G` and `lambda2 G`, and an aligned orthonormal eigenbasis `adjEigvec G`;
@@ -159,7 +159,7 @@ noncomputable def rkLap : ℕ :=
 def maxDeg : ℕ :=
   Finset.univ.sup (fun v => G.degree v)
 
-/-- Normalized degree ratio `τ_v = d_v / (n - d_v)` from Table 1 of Duhamel–Cazenave. -/
+/-- Normalized degree ratio `τ_v = d_v / (n - d_v)` from Table 1 of Cazenave (`arXiv:2611.03879v2`). -/
 noncomputable def tau (v : Fin n) : ℝ :=
   (G.degree v : ℝ) / ((n : ℝ) - (G.degree v : ℝ))
 
